@@ -927,7 +927,7 @@
     // Remaining Pages (Cover, Alphabet, Counting, Patterns, Maze, Cut & Paste, Certificate)
     return `
       <text x="550" y="240" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="32" font-weight="700" fill="${theme.titleSub}">
-        ${escapeXml(title)} — ${escapeXml(theme.name)}
+        ${escapeXml(pageData?.title || "Activity Page")} — ${escapeXml(theme.name)}
       </text>
       <rect x="130" y="275" width="840" height="450" rx="24" fill="#f8fafc" stroke="#cbd5e1" stroke-width="4" stroke-dasharray="10 8"/>
       <text x="550" y="475" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="42" font-weight="700" fill="#334155">
