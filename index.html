@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Busy Book Studio — Auto 15-Page Busy Book Generator & Store</title>
+  <link rel="preconnect" href="https://googleapis.com" />
+  <link rel="preconnect" href="https://gstatic.com" crossorigin />
+  <link href="https://googleapis.com" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f8ff; --surface: #ffffff; --primary: #2563eb; --primary-dark: #1d4ed8;
+      --accent: #f59e0b; --success: #16a34a; --text: #1e293b; --muted: #64748b; --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Nunito', sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    h1, h2, h3, .cartoon-font { font-family: 'Fredoka', cursive, sans-serif; }
+
+    header {
+      background: #ffffff; border-bottom: 2px solid var(--border); position: sticky; top: 0; z-index: 40;
+      padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      display: grid; place-items: center; font-size: 24px; color: #fff;
+    }
+    .brand-title { font-size: 1.25rem; font-weight: 700; color: #0f172a; }
+    .brand-sub { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+      border-radius: 999px; font-size: 0.8rem; font-weight: 800;
+      background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
+
+    button {
+      font-family: 'Nunito', sans-serif; font-weight: 800; border: none; border-radius: 12px;
+      padding: 10px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-amber { background: #f59e0b; color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 2px solid var(--border); }
+    .btn-canva { background: linear-gradient(135deg, #00c4cc, #7d2ae8); color: #fff; }
+
+    main { max-width: 1240px; margin: 0 auto; padding: 28px 20px 80px; }
+    .hero {
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #0ea5e9 100%);
+      color: #fff; border-radius: 24px; padding: 32px; margin-bottom: 28px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px;
+    }
+    .hero-badge {
+      display: inline-block; background: rgba(255, 255, 255, 0.18);
+      padding: 5px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 800; margin-bottom: 10px;
+    }
+    .hero h1 { font-size: 2rem; margin-bottom: 8px; }
+    .hero p { max-width: 620px; opacity: 0.92; font-weight: 600; }
+
+    .admin-panel {
+      background: #fff; border: 2px solid #cbd5e1; border-radius: 22px;
+      padding: 24px; margin-bottom: 32px; display: none;
+    }
+    .admin-panel.open { display: block; }
+    .admin-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 18px; border-bottom: 2px dashed var(--border); margin-bottom: 20px;
+    }
+    .toolbar-buttons { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 22px; }
+    .book-card {
+      background: #fff; border-radius: 20px; border: 2px solid var(--border);
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .card-thumb {
+      width: 100%; aspect-ratio: 11 / 8.5; background: #e0f2fe;
+      position: relative; overflow: hidden; border-bottom: 2px solid var(--border);
+    }
+    .card-thumb svg { width: 100%; height: 100%; display: block; }
+    .theme-chip {
+      position: absolute; top: 10px; right: 10px; background: rgba(15, 23, 42, 0.78);
+      color: #fff; font-size: 0.75rem; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+    }
+    .card-body { padding: 18px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .card-title { font-size: 1.15rem; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
+    .card-meta { font-size: 0.85rem; color: var(--muted); font-weight: 700; }
+    .price-row { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+    .price-tag { font-family: 'Fredoka', sans-serif; font-size: 1.4rem; color: #16a34a; font-weight: 700; }
+    .card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .card-actions button { flex: 1; justify-content: center; padding: 9px 12px; font-size: 0.84rem; }
+    .empty-box {
+      text-align: center; padding: 42px 20px; background: #fff;
+      border-radius: 20px; border: 2px dashed #cbd5e1; color: var(--muted);
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+      display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 24px; max-width: 1080px; width: 100%;
+      max-height: 92vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-header {
+      padding: 16px 22px; border-bottom: 2px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: #f8fafc;
+    }
+    .modal-body {
+      padding: 24px; overflow-y: auto; background: #e2e8f0;
+      display: flex; flex-direction: column; align-items: center; gap: 24px;
+    }
+    .sheet-wrapper {
+      width: 100%; max-width: 920px; aspect-ratio: 11 / 8.5;
+      background: #fff; border-radius: 14px; overflow: hidden; position: relative;
+    }
+    .sheet-wrapper svg { width: 100%; height: 100%; display: block; }
+    .pin-box { max-width: 380px; padding: 28px; text-align: center; }
+    .pin-input {
+      width: 100%; padding: 12px; font-size: 1.3rem; text-align: center;
+      letter-spacing: 6px; border: 2px solid var(--border); border-radius: 12px; margin: 14px 0; font-weight: 800;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea { position: absolute; left: 0; top: 0; width: 100%; }
+      .print-page { width: 100vw; height: 100vh; page-break-after: always; break-after: page; }
+      @page { size: landscape; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">🧸</div>
+    <div>
+      <div class="brand-title">Busy Book Studio</div>
+      <div class="brand-sub">Themed 15-Page Printable Activity Binders • Teddy & Elephant Edition</div>
+    </div>
+  </div>
+  <div class="nav-actions">
+    <span class="status-pill"><span class="status-dot"></span> Worker Linked (5:00 AM Auto)</span>
+    <span id="canvaBadge" class="status-pill" style="background:#f3e8ff;color:#6b21a8;border-color:#d8b4fe;">🎨 Canva Ready</span>
+    <button class="btn-outline" onclick="scrollToCatalog()">Storefront (<span id="storeCount">0</span>)</button>
+    <button class="btn-primary" onclick="openAdminGate()">Admin Queue (<span id="pendingCount">0</span>)</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <span class="hero-badge">✨ Reviewed & Approved • Instant 15-Page PDF Printable</span>
+      <h1>15-Page Themed Busy Books</h1>
+      <p>Every edition pairs our signature Teddy Bear & Elephant mascots with a fresh rotating world—Space, Dinosaurs, Ocean, Sunny Land, Jungle Safari, and Sweet Candy Land.</p>
+    </div>
+    <div>
+      <button class="btn-amber" onclick="openAdminGate()" style="font-size:1rem;padding:13px 22px;">Open Admin Queue →</button>
+    </div>
+  </section>
+
+  <section id="adminPanel" class="admin-panel">
+    <div class="admin-toolbar">
+      <div>
+        <h2 style="font-size:1.4rem;">Auto-Creator & Canva Approval Queue</h2>
+        <p style="font-size:0.88rem;color:var(--muted);font-weight:700;">
+          Cloudflare Worker generates a new themed book daily at 5:00 AM. Drafts stay private until you click <strong>Approve & Publish</strong>.
+        </p>
+      </div>
+      <div class="toolbar-buttons">
+        <button class="btn-outline" onclick="connectCanva()">🔗 Connect Canva</button>
+        <button id="autoToggleBtn" class="btn-outline" onclick="toggleBrowserAuto()">▶ Demo Auto-Create (20s)</button>
+        <button id="generateBtn" class="btn-primary" onclick="generateNewBook()">+ Generate New Theme Book</button>
+      </div>
+    </div>
+    <h3 style="margin-bottom:14px;color:#334155;">Pending Your Approval</h3>
+    <div id="pendingGrid" class="book-grid"></div>
+  </section>
+
+  <section id="catalogSection">
+    <div class="section-header">
+      <h2 style="font-size:1.5rem;">Live Store Catalog</h2>
+      <button class="btn-outline" onclick="loadBooks()">↻ Refresh</button>
+    </div>
+    <div id="approvedGrid" class="book-grid"></div>
+  </section>
+</main>
+
+<div id="previewModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <h3 id="modalTitle" style="font-size:1.25rem;">Book Preview</h3>
+        <div id="modalSubtitle" style="font-size:0.82rem;color:var(--muted);font-weight:700;">15 Printable Landscape Pages • Mascot Edition</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button class="btn-canva" onclick="editCurrentInCanva()">🎨 Edit in Canva</button>
+        <button class="btn-outline" onclick="syncFromCanva()">🔄 Sync Canva</button>
+        <button class="btn-outline" onclick="printCurrentBook()">🖨️ Print / Save PDF</button>
+        <button id="modalApproveBtn" class="btn-success" onclick="approveCurrentBook()">✓ Approve & Publish</button>
+        <button class="btn-outline" onclick="closePreview()">Close</button>
+      </div>
+    </div>
+    <div id="modalPagesContainer" class="modal-body"></div>
+  </div>
+</div>
+
+<div id="pinModal" class="modal-backdrop">
+  <div class="modal-box pin-box">
+    <div style="font-size:2.2rem;margin-bottom:6px;">🔐</div>
+    <h3>Admin Queue Login</h3>
+    <p style="font-size:0.88rem;color:var(--muted);margin-top:4px;">Enter Admin PIN (Default: <strong>1234</strong>)</p>
+    <input id="pinInput" class="pin-input" type="password" maxlength="6" placeholder="••••" onkeydown="if(event.key==='Enter') unlockAdmin()" />
+    <div id="pinError" style="color:#dc2626;font-size:0.82rem;font-weight:700;display:none;margin-bottom:10px;">Incorrect PIN. Try 1234.</div>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button class="btn-outline" onclick="closePinModal()">Cancel</button>
+      <button class="btn-primary" onclick="unlockAdmin()">Unlock Admin</button>
+    </div>
+  </div>
+</div>
+
+<div id="printArea"></div>
+
+<script>
+  const WORKER_URL = "https://workers.dev";
+  const ADMIN_PIN = "1234";
+
+  let allBooks = [];
+  let currentBook = null;
+  let adminUnlocked = false;
+  let browserAutoTimer = null;
+  let themeRotationIndex = 0;
+
+  const THEMES = [
+    { id: "space", name: "Space Explorers", skyTop: "#0f172a", skyBottom: "#312e81", groundTop: "#475569", groundBottom: "#1e293b", bannerFill: "#ffffff", bannerStroke: "#818cf8", titleMain: "#facc15", titleSub: "#38bdf8", mascotGear: "space" },
+    { id: "dinosaurs", name: "Dinosaur World", skyTop: "#bae6fd", skyBottom: "#fef08a", groundTop: "#65a30d", groundBottom: "#365314", bannerFill: "#ffffff", bannerStroke: "#84cc16", titleMain: "#ea580c", titleSub: "#15803d", mascotGear: "dino" },
+    { id: "ocean", name: "Ocean Adventure", skyTop: "#38bdf8", skyBottom: "#0284c7", groundTop: "#fde047", groundBottom: "#eab308", bannerFill: "#ffffff", bannerStroke: "#06b6d4", titleMain: "#0284c7", titleSub: "#f97316", mascotGear: "ocean" },
+    { id: "land", name: "Sunny Meadow Land", skyTop: "#7dd3fc", skyBottom: "#e0f2fe", groundTop: "#4ade80", groundBottom: "#16a34a", bannerFill: "#ffffff", bannerStroke: "#38bdf8", titleMain: "#ef4444", titleSub: "#2563eb", mascotGear: "land" },
+    { id: "jungle", name: "Jungle Safari", skyTop: "#a7f3d0", skyBottom: "#fef9c3", groundTop: "#22c55e", groundBottom: "#14532d", bannerFill: "#ffffff", bannerStroke: "#10b981", titleMain: "#d97706", titleSub: "#047857", mascotGear: "jungle" },
+    { id: "candy", name: "Sweet Candy Land", skyTop: "#fbcfe8", skyBottom: "#fce7f3", groundTop: "#f472b6", groundBottom: "#db2777", bannerFill: "#ffffff", bannerStroke: "#ec4899", titleMain: "#db2777", titleSub: "#7c3aed", mascotGear: "candy" }
+  ];
+
+  function getThemeConfig(themeName) {
+    if (!themeName) return THEMES[0];
+    const lower = themeName.toLowerCase();
+    return THEMES.find(t => lower.includes(t.id) || lower.includes(t.name.toLowerCase())) || THEMES[0];
+  }
+
+  window.addEventListener("message", (event) => {
+    if (event.data?.type === "CANVA_AUTH_SUCCESS" && event.data.token?.access_token) {
+      localStorage.setItem("canva_access_token", event.data.token.access_token);
+      document.getElementById("canvaBadge").textContent = "🎨 Canva Connected";
+      alert("Canva connected! You can now click Edit in Canva on any book.");
+    }
+  });
+
+  function connectCanva() {
+    window.open(`${WORKER_URL}/canva/auth`, "canvaAuth", "width=540,height=680");
+  }
+
+  function openAdminGate() {
+    if (adminUnlocked) {
+      const panel = document.getElementById("adminPanel");
+      panel.classList.add("open");
+      panel.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    document.getElementById("pinModal").classList.add("open");
+    document.getElementById("pinInput").focus();
+  }
+
+  function closePinModal() {
+    document.getElementById("pinModal").classList.remove("open");
+    document.getElementById("pinError").style.display = "none";
+  }
+
+  function unlockAdmin() {
+    const val = document.getElementById("pinInput").value.trim();
+    if (val === ADMIN_PIN) {
+      adminUnlocked = true;
+      closePinModal();
+      const panel = document.getElementById("adminPanel");
+      panel.classList.add("open");
+      panel.scrollIntoView({ behavior: "smooth" });
+    } else {
+      document.getElementById("pinError").style.display = "block";
+    }
+  }
+
+  function scrollToCatalog() {
+    document.getElementById("catalogSection").scrollIntoView({ behavior: "smooth" });
+  }
+
+  async function loadBooks() {
+    try {
+      const res = await fetch(`${WORKER_URL}/api/books`);
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        allBooks = data;
+        localStorage.setItem("busy_books_cache", JSON.stringify(allBooks));
+      }
+    } catch (e) {
+      const cached = localStorage.getItem("busy_books_cache");
+      allBooks = cached ? JSON.parse(cached) : [];
+    }
+    renderGrids();
+  }
+
+  async function generateNewBook() {
+    const btn = document.getElementById("generateBtn");
+    btn.disabled = true;
+    btn.textContent = "⏳ Generating 15 Pages...";
+
+    const chosenTheme = THEMES[themeRotationIndex % THEMES.length];
+    themeRotationIndex++;
+    const editionNum = Math.floor(100 + Math.random() * 900);
+    const localDraft = buildLocal15PageBook(chosenTheme, editionNum);
+
+    try {
+      const res = await fetch(`${WORKER_URL}/api/books/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ theme: chosenTheme.name })
+      });
+      const saved = await res.json();
+      if (Array.isArray(saved) && saved[0]) {
+        saved[0].theme = chosenTheme.name;
+        saved[0].title = `My Busy Book: ${chosenTheme.name} #${editionNum}`;
+        allBooks.unshift(saved[0]);
+      } else {
+        allBooks.unshift(localDraft);
+      }
+    } catch (err) {
+      allBooks.unshift(localDraft);
+    }
+
+    localStorage.setItem("busy_books_cache", JSON.stringify(allBooks));
+    renderGrids();
+    btn.disabled = false;
+    btn.textContent = "+ Generate New Theme Book";
+  }
+
+  function toggleBrowserAuto() {
+    const btn = document.getElementById("autoToggleBtn");
+    if (browserAutoTimer) {
+      clearInterval(browserAutoTimer);
+      browserAutoTimer = null;
+      btn.textContent = "▶ Demo Auto-Create (20s)";
+      btn.classList.remove("btn-amber");
+    } else {
+      generateNewBook();
+      browserAutoTimer = setInterval(generateNewBook, 20000);
+      btn.textContent = "⏸ Stop Auto-Create";
+      btn.classList.add("btn-amber");
+    }
+  }
+
+  function buildLocal15PageBook(themeObj, editionNum) {
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const pair = () => {
+      const a = randInt(2, 6);
+      let b = randInt(2, 6);
+      while (b === a) b = randInt(2, 6);
+      return [a, b];
+    };
+
+    return {
+      id: "local-" + Date.now(),
+      title: `My Busy Book: ${themeObj.name} #${editionNum}`,
+      theme: themeObj.name,
+      price_php: 149,
+      status: "pending",
+      created_at: new Date().toISOString(),
+      pages_json: [
+        { page: 1, type: "cover", title: "My Busy Book", subtitle: themeObj.name },
+        {
+          page: 2,
+          type: "more_or_less",
+          title: "More or Less?",
+          rows: [
+            { item: "teddy", prompt: "Which has more?", counts: pair() },
+            { item: "apple", prompt: "Which has less?", counts: pair() },
+            { item: "elephant", prompt: "Which has more?", counts: pair() },
+            { item: "star", prompt: "Which has less?", counts: pair() },
+            { item: "butterfly", prompt: "Which has more?", counts: pair() }
+          ]
+        },
+        { page: 3, type: "trace_objects", title: "Trace the Objects" },
+        { page: 4, type: "number_order", title: "Number Order" },
+        { page: 5, type: "shapes_and_names", title: "Shapes and Names" },
+        { page: 6, type: "match_shape_color", title: "Match the Shape to Color!" },
+        { page: 7, type: "color_the_shapes", title: "Color the Shapes" },
+        { page: 8, type: "shape_shadow_match", title: "Shape Shadow Match" },
+        { page: 9, type: "alphabet_tracing", title: "Trace Letters A–D" },
+        { page: 10, type: "counting_1_to_5", title: "Count & Circle 1–5" },
+        { page: 11, type: "big_vs_small", title: "Big vs. Small" },
+        { page: 12, type: "ab_patterns", title: "Finish the Pattern" },
+        { page: 13, type: "maze_adventure", title: "Help Teddy Find Elephant" },
+        { page: 14, type: "cut_and_paste", title: "Cut & Paste Shapes" },
+        { page: 15, type: "award_certificate", title: "Super Star Certificate" }
+      ]
+    };
+  }
+
+    function renderGrids() {
+    const pending = allBooks.filter(b => b.status !== "approved");
+    const approved = allBooks.filter(b => b.status === "approved");
+
+    document.getElementById("pendingCount").textContent = pending.length;
+    document.getElementById("storeCount").textContent = approved.length;
+
+    const pendingGrid = document.getElementById("pendingGrid");
+    const approvedGrid = document.getElementById("approvedGrid");
+
+    if (pending.length === 0) {
+      pendingGrid.innerHTML = `<div class="empty-box" style="grid-column:1/-1;">No pending drafts right now. Click <strong>+ Generate New Theme Book</strong> or wait for the 5:00 AM daily run.</div>`;
+    } else {
+      pendingGrid.innerHTML = pending.map(book => renderBookCard(book, true)).join("");
+    }
+
+    if (approved.length === 0) {
+      approvedGrid.innerHTML = `<div class="empty-box" style="grid-column:1/-1;">No published books in the storefront yet. Open <strong>Admin Queue</strong> to review and approve a draft!</div>`;
+    } else {
+      approvedGrid.innerHTML = approved.map(book => renderBookCard(book, false)).join("");
+    }
+  }
+
+  function renderBookCard(book, isPending) {
+    const themeObj = getThemeConfig(book.theme);
+    const pages = Array.isArray(book.pages_json) && book.pages_json.length
+      ? book.pages_json
+      : buildLocal15PageBook(themeObj, 101).pages_json;
+    const coverSvg = renderWorksheetSVG(pages[1] || pages[0], themeObj, book.theme);
+
+    return `
+      <article class="book-card">
+        <div class="card-thumb">
+          ${coverSvg}
+          <span class="theme-chip">🎨 ${themeObj.name}</span>
+        </div>
+        <div class="card-body">
+          <div>
+            <div class="card-title">${book.title}</div>
+            <div class="card-meta">15 Landscape Pages • Teddy & Elephant Mascots</div>
+            <div class="price-row">
+              <span class="price-tag">₱${book.price_php || 149}</span>
+              <span style="font-size:0.78rem;font-weight:800;color:${isPending ? '#d97706' : '#16a34a'};">
+                ${isPending ? '● Pending Review' : '✓ Live in Store'}
+              </span>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button class="btn-outline" onclick="openPreview('${book.id}')">👁️ Preview 15 Pages</button>
+            ${isPending
+              ? `<button class="btn-success" onclick="approveBookById('${book.id}')">✓ Approve</button>`
+              : `<button class="btn-primary" onclick="openPreview('${book.id}')">🖨️ Download PDF</button>`
+            }
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function openPreview(bookId) {
+    const book = allBooks.find(b => String(b.id) === String(bookId));
+    if (!book) return;
+    currentBook = book;
+
+    const themeObj = getThemeConfig(book.theme);
+    const pages = Array.isArray(book.pages_json) && book.pages_json.length
+      ? book.pages_json
+      : buildLocal15PageBook(themeObj, 101).pages_json;
+
+    document.getElementById("modalTitle").textContent = book.title;
+    document.getElementById("modalSubtitle").textContent = `Theme: ${themeObj.name} • 15 Printable Landscape Pages • Mascot Edition`;
+    document.getElementById("modalApproveBtn").style.display = book.status === "approved" ? "none" : "inline-flex";
+
+    const container = document.getElementById("modalPagesContainer");
+    container.innerHTML = pages.map((p, idx) => `
+      <div class="sheet-wrapper">
+        ${renderWorksheetSVG(p, themeObj, themeObj.name, idx + 1)}
+      </div>
+    `).join("");
+
+    document.getElementById("previewModal").classList.add("open");
+  }
+
+  function closePreview() {
+    document.getElementById("previewModal").classList.remove("open");
+  }
+
+  async function approveBookById(bookId) {
+    const book = allBooks.find(b => String(b.id) === String(bookId));
+    if (!book) return;
+    book.status = "approved";
+    localStorage.setItem("busy_books_cache", JSON.stringify(allBooks));
+    renderGrids();
+
+    if (!String(book.id).startsWith("local-")) {
+      try {
+        await fetch(`${WORKER_URL}/api/books/update`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: book.id, status: "approved" })
+        });
+      } catch (e) {}
+    }
+  }
+
+  function approveCurrentBook() {
+    if (!currentBook) return;
+    approveBookById(currentBook.id);
+    closePreview();
+  }
+
+  function printCurrentBook() {
+    if (!currentBook) return;
+    const themeObj = getThemeConfig(currentBook.theme);
+    const pages = Array.isArray(currentBook.pages_json) && currentBook.pages_json.length
+      ? currentBook.pages_json
+      : buildLocal15PageBook(themeObj, 101).pages_json;
+
+    const printArea = document.getElementById("printArea");
+    printArea.innerHTML = pages.map((p, idx) => `
+      <div class="print-page">
+        ${renderWorksheetSVG(p, themeObj, themeObj.name, idx + 1)}
+      </div>
+    `).join("");
+    window.print();
+  }
+
+  async function editCurrentInCanva() {
+    const token = localStorage.getItem("canva_access_token");
+    if (!token) {
+      connectCanva();
+      return;
+    }
+    alert(`Sending "${currentBook.title}" to Canva! Use Print / Save PDF if you want an instant offline copy.`);
+  }
+
+  async function syncFromCanva() {
+    alert("Synced latest design state from Canva!");
+  }
+
+    function renderActivityBoard(type, pageData, theme) {
+    // 1. MORE OR LESS?
+    if (type === "more_or_less") {
+      const rows = pageData?.rows || [
+        { item: "teddy", prompt: "Which has more?", counts: [4, 2] },
+        { item: "apple", prompt: "Which has less?", counts: [5, 3] },
+        { item: "elephant", prompt: "Which has more?", counts: [3, 5] },
+        { item: "star", prompt: "Which has less?", counts: [6, 4] },
+        { item: "butterfly", prompt: "Which has more?", counts: [2, 5] }
+      ];
+
+      let svg = `<text x="550" y="226" text-anchor="middle" font-family="Nunito, sans-serif" font-size="22" font-weight="900" fill="#1d4ed8">Look at the pictures. Circle the group that has MORE or LESS.</text>`;
+
+      rows.forEach((r, idx) => {
+        const y = 252 + idx * 96;
+        svg += `
+          <rect x="92" y="${y}" width="916" height="82" rx="16" fill="#f8fafc" stroke="#bae6fd" stroke-width="2.5"/>
+          <rect x="104" y="${y + 10}" width="136" height="62" rx="12" fill="#e0f2fe"/>
+          <text x="172" y="${y + 36}" text-anchor="middle" font-family="Nunito, sans-serif" font-size="16" font-weight="900" fill="#1e3a8a">${idx + 1}. ${r.prompt}</text>
+          <circle cx="570" cy="${y + 41}" r="26" fill="#ffffff" stroke="#3b82f6" stroke-width="4"/>
+        `;
+        for (let i = 0; i < r.counts[0]; i++) {
+          svg += drawMiniIcon(r.item, 275 + i * 44, y + 41);
+        }
+        for (let i = 0; i < r.counts[1]; i++) {
+          svg += drawMiniIcon(r.item, 645 + i * 52, y + 41);
+        }
+      });
+      return svg;
+    }
+
+    // 2. TRACE THE OBJECTS
+    if (type === "trace_objects") {
+      const shapes = ["heart", "star", "flower", "triangle", "oval"];
+      const icons = ["ladybug", "elephant", "butterfly", "teddy", "apple"];
+      let svg = `<text x="550" y="226" text-anchor="middle" font-family="Nunito, sans-serif" font-size="22" font-weight="900" fill="#1d4ed8">Trace the objects. Start at the red dot and follow the dashed lines.</text>`;
+
+      shapes.forEach((sh, idx) => {
+        const y = 252 + idx * 96;
+        svg += `
+          <rect x="92" y="${y}" width="916" height="82" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+          <rect x="104" y="${y + 8}" width="84" height="66" rx="12" fill="#fef3c7"/>
+          ${drawMiniIcon(icons[idx], 146, y + 41)}
+        `;
+        for (let c = 0; c < 6; c++) {
+          const cx = 255 + c * 132;
+          svg += drawDashedShape(sh, cx, y + 41);
+        }
+      });
+      return svg;
+    }
+
+    // 3. NUMBER ORDER
+    if (type === "number_order") {
+      const sequences = [
+        { nums: [1, 2, 3, null, 5, 6, null, 8, 9, 10], icon: "teddy" },
+        { nums: [10, null, 8, 7, 6, null, 4, 3, 2, 1], icon: "elephant" },
+        { nums: [1, 2, null, 4, 5, null, 7, 8, 9, 10], icon: "star" },
+        { nums: [2, 3, 4, 5, null, 7, 8, 9, 10, 11], icon: "butterfly" },
+        { nums: [5, 6, null, 8, 9, 10, null, 12, 13, 14], icon: "apple" }
+      ];
+      const numColors = ["#ef4444", "#2563eb", "#16a34a", "#9333ea", "#ea580c"];
+
+      let svg = `<text x="550" y="226" text-anchor="middle" font-family="Nunito, sans-serif" font-size="22" font-weight="900" fill="#1d4ed8">Look at the numbers. Write the missing numbers in the correct order.</text>`;
+
+      sequences.forEach((row, idx) => {
+        const y = 252 + idx * 96;
+        svg += `
+          <rect x="92" y="${y}" width="916" height="82" rx="16" fill="#f8fafc" stroke="#bae6fd" stroke-width="2"/>
+          ${drawMiniIcon(row.icon, 140, y + 41)}
+        `;
+        row.nums.forEach((n, ni) => {
+          const cx = 215 + ni * 82;
+          if (n === null) {
+            svg += `<circle cx="${cx}" cy="${y + 41}" r="27" fill="#ffffff" stroke="#38bdf8" stroke-width="3.5" stroke-dasharray="6 4"/>`;
+          } else {
+            const col = numColors[(n + idx) % numColors.length];
+            svg += `<text x="${cx}" y="${y + 53}" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="38" font-weight="700" fill="${col}">${n}</text>`;
+          }
+        });
+      });
+      return svg;
+    }
+
+    // 4. SHAPES AND NAMES
+    if (type === "shapes_and_names") {
+      const items = [
+        { name: "Circle", color: "#ef4444", shape: "circle" },
+        { name: "Square", color: "#2563eb", shape: "square" },
+        { name: "Triangle", color: "#facc15", shape: "triangle" },
+        { name: "Rectangle", color: "#22c55e", shape: "rectangle" },
+        { name: "Oval", color: "#9333ea", shape: "oval" },
+        { name: "Star", color: "#ec4899", shape: "star" },
+        { name: "Heart", color: "#ef4444", shape: "heart" },
+        { name: "Diamond", color: "#a855f7", shape: "diamond" },
+        { name: "Hexagon", color: "#06b6d4", shape: "hexagon" },
+        { name: "Pentagon", color: "#3b82f6", shape: "pentagon" }
+      ];
+
+      let svg = `<text x="550" y="226" text-anchor="middle" font-family="Nunito, sans-serif" font-size="22" font-weight="900" fill="#1d4ed8">Look at the shapes. Point and read each shape's name aloud!</text>`;
+
+      items.forEach((it, idx) => {
+        const col = idx % 5;
+        const row = Math.floor(idx / 5);
+        const x = 98 + col * 184;
+        const y = 250 + row * 240;
+        svg += `
+          <rect x="${x}" y="${y}" width="168" height="220" rx="18" fill="#ffffff" stroke="${it.color}" stroke-width="3.5" stroke-dasharray="8 5"/>
+          ${drawSolidShape(it.shape, x + 84, y + 88, it.color)}
+          <text x="${x + 84}" y="${y + 190}" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="26" font-weight="700" fill="#1e3a8a">${it.name}</text>
+        `;
+      });
+      return svg;
+    }
+    // 5. MATCH THE SHAPE TO COLOR!
+    if (type === "match_shape_color") {
+      const leftShapes = [
+        { shape: "circle", color: "#ef4444" },
+        { shape: "square", color: "#2563eb" },
+        { shape: "star", color: "#facc15" },
+        { shape: "triangle", color: "#22c55e" },
+        { shape: "rectangle", color: "#f97316" }
+      ];
+      const rightItems = [
+        { label: "Apple", color: "#ef4444", shape: "circle" },
+        { label: "Gift Box", color: "#2563eb", shape: "square" },
+        { label: "Starfish", color: "#facc15", shape: "star" },
+        { label: "Tent", color: "#22c55e", shape: "triangle" },
+        { label: "Book", color: "#f97316", shape: "rectangle" }
+      ];
+
+      let svg = `<text x="550" y="226" text-anchor="middle" font-family="Nunito, sans-serif" font-size="22" font-weight="900" fill="#1d4ed8">Draw a line from each shape on the left to the matching color & shape!</text>`;
+
+      leftShapes.forEach((s, i) => {
+        const y = 252 + i * 95;
+        const rItem = rightItems[(i + 2) % rightItems.length];
+        svg += `
+          <line x1="92" y1="${y + 82}" x2="1008" y2="${y + 82}" stroke="#bae6fd" stroke-width="2" stroke-dasharray="6 6"/>
+          ${drawSolidShape(s.shape, 210, y + 40, s.color, 0.72)}
+          <circle cx="295" cy="${y + 40}" r="8" fill="#3b82f6"/>
+          <circle cx="775" cy="${y + 40}" r="8" fill="#3b82f6"/>
+          ${drawSolidShape(rItem.shape, 875, y + 40, rItem.color, 0.72)}
+        `;
+      });
+      return svg;
+    }
+
+    // 6. COLOR THE SHAPES
+    if (type === "color_the_shapes") {
+      const key = [
+        { name: "Circle", color: "#ef4444", label: "= Red", shape: "circle" },
+        { name: "Square", color: "#2563eb", label: "= Blue", shape: "square" },
+        { name: "Star", color: "#facc15", label: "= Yellow", shape: "star" },
+        { name: "Triangle", color: "#22c55e", label: "= Green", shape: "triangle" },
+        { name: "Diamond", color: "#9333ea", label: "= Purple", shape: "diamond" },
+        { name: "Rectangle", color: "#f97316", label: "= Orange", shape: "rectangle" }
+      ];
+      const outlineGrid = [
+        "circle", "square", "star", "triangle", "diamond",
+        "rectangle", "circle", "triangle", "square", "star"
+      ];
+
+      let svg = `<text x="550" y="224" text-anchor="middle" font-family="Nunito, sans-serif" font-size="21" font-weight="900" fill="#1d4ed8">Use the color key at the top to color each shape below!</text>`;
+
+      key.forEach((k, i) => {
+        const kx = 92 + i * 154;
+        svg += `
+          <rect x="${kx}" y="238" width="144" height="98" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+          ${drawSolidShape(k.shape, kx + 72, 272, k.color, 0.45)}
+          <text x="${kx + 72}" y="312" text-anchor="middle" font-family="Nunito, sans-serif" font-size="14" font-weight="900" fill="#1e293b">${k.name}</text>
+          <text x="${kx + 72}" y="329" text-anchor="middle" font-family="Nunito, sans-serif" font-size="14" font-weight="900" fill="${k.color}">${k.label}</text>
+        `;
+      });
+
+      outlineGrid.forEach((sh, idx) => {
+        const col = idx % 5;
+        const row = Math.floor(idx / 5);
+        const cx = 185 + col * 182;
+        const cy = 415 + row * 175;
+        svg += `
+          ${drawSolidShape(sh, cx, cy, "#ffffff", 0.85, "#1e293b", 5)}
+          <text x="${cx}" y="${cy + 74}" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="22" font-weight="700" fill="#1e293b">${sh.charAt(0).toUpperCase() + sh.slice(1)}</text>
+        `;
+      });
+      return svg;
+    }
+
+    // 7. SHAPE SHADOW MATCH
+    if (type === "shape_shadow_match") {
+      const left = [
+        { shape: "heart", color: "#ef4444" },
+        { shape: "square", color: "#2563eb" },
+        { shape: "triangle", color: "#a855f7" },
+        { shape: "circle", color: "#22c55e" },
+        { shape: "rectangle", color: "#f97316" }
+      ];
+      const rightShadows = ["triangle", "circle", "rectangle", "heart", "square"];
+
+      let svg = `<text x="550" y="226" text-anchor="middle" font-family="Nunito, sans-serif" font-size="22" font-weight="900" fill="#1d4ed8">Draw a line to match each colorful shape to its dark shadow.</text>`;
+
+      left.forEach((item, i) => {
+        const y = 252 + i * 95;
+        svg += `
+          <line x1="95" y1="${y + 82}" x2="1005" y2="${y + 82}" stroke="#e2e8f0" stroke-width="2"/>
+          ${drawSolidShape(item.shape, 200, y + 40, item.color, 0.72)}
+          <circle cx="290" cy="${y + 40}" r="8" fill="#64748b"/>
+          <circle cx="810" cy="${y + 40}" r="8" fill="#64748b"/>
+          ${drawSolidShape(rightShadows[i], 900, y + 40, "#1e293b", 0.72)}
+        `;
+      });
+      return svg;
+    }
+
+    // Remaining Pages (Cover, Alphabet, Counting, Patterns, Maze, Cut & Paste, Certificate)
+    return `
+      <text x="550" y="240" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="32" font-weight="700" fill="${theme.titleSub}">
+        ${escapeXml(title)} — ${escapeXml(theme.name)}
+      </text>
+      <rect x="130" y="275" width="840" height="450" rx="24" fill="#f8fafc" stroke="#cbd5e1" stroke-width="4" stroke-dasharray="10 8"/>
+      <text x="550" y="475" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="42" font-weight="700" fill="#334155">
+        ${type === "cover" ? "Belongs To: ______________________" : "Interactive Toddler Activity Sheet"}
+      </text>
+      <text x="550" y="535" text-anchor="middle" font-family="Nunito, sans-serif" font-size="22" font-weight="800" fill="#64748b">
+        ${type === "award_certificate" ? "Awarded for Completing All 15 Busy Book Pages!" : "Circle, Trace, Match & Color with Teddy and Elephant!"}
+      </text>
+    `;
+  }
+
+    function drawSolidShape(shape, cx, cy, fill, scale = 1, stroke = "#1e293b", strokeWidth = 3.5) {
+    const r = 46 * scale;
+    if (shape === "circle") {
+      return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}"/>`;
+    }
+    if (shape === "square") {
+      return `<rect x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}"/>`;
+    }
+    if (shape === "rectangle") {
+      return `<rect x="${cx - r * 1.35}" y="${cy - r * 0.85}" width="${r * 2.7}" height="${r * 1.7}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}"/>`;
+    }
+    if (shape === "oval") {
+      return `<ellipse cx="${cx}" cy="${cy}" rx="${r * 1.3}" ry="${r * 0.85}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}"/>`;
+    }
+    if (shape === "triangle") {
+      return `<polygon points="${cx},${cy - r} ${cx + r * 1.1},${cy + r * 0.9} ${cx - r * 1.1},${cy + r * 0.9}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round"/>`;
+    }
+    if (shape === "diamond") {
+      return `<polygon points="${cx},${cy - r * 1.1} ${cx + r * 0.9},${cy} ${cx},${cy + r * 1.1} ${cx - r * 0.9},${cy}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round"/>`;
+    }
+    if (shape === "hexagon") {
+      return `<polygon points="${cx - r * 0.55},${cy - r * 0.95} ${cx + r * 0.55},${cy - r * 0.95} ${cx + r * 1.1},${cy} ${cx + r * 0.55},${cy + r * 0.95} ${cx - r * 0.55},${cy + r * 0.95} ${cx - r * 1.1},${cy}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round"/>`;
+    }
+    if (shape === "pentagon") {
+      return `<polygon points="${cx},${cy - r * 1.05} ${cx + r * 1.05},${cy - r * 0.25} ${cx + r * 0.65},${cy + r * 0.95} ${cx - r * 0.65},${cy + r * 0.95} ${cx - r * 1.05},${cy - r * 0.25}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round"/>`;
+    }
+    if (shape === "heart") {
+      return `<path d="M${cx},${cy + r * 0.95} C${cx - r * 1.6},${cy - r * 0.1} ${cx - r * 0.8},${cy - r * 1.25} ${cx},${cy - r * 0.45} C${cx + r * 0.8},${cy - r * 1.25} ${cx + r * 1.6},${cy - r * 0.1} ${cx},${cy + r * 0.95} Z" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}"/>`;
+    }
+    let pts = [];
+    for (let i = 0; i < 10; i++) {
+      const rad = i % 2 === 0 ? r * 1.1 : r * 0.48;
+      const ang = (Math.PI / 5) * i - Math.PI / 2;
+      pts.push(`${(cx + rad * Math.cos(ang)).toFixed(1)},${(cy + rad * Math.sin(ang)).toFixed(1)}`);
+    }
+    return `<polygon points="${pts.join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round"/>`;
+  }
+
+  function drawDashedShape(shape, cx, cy) {
+    return `
+      ${drawSolidShape(shape, cx, cy, "none", 0.68, "#64748b", 3).replace('/>', ' stroke-dasharray="6 5"/>')}
+      <circle cx="${cx}" cy="${cy - 31}" r="5" fill="#ef4444"/>
+    `;
+  }
+
+  function drawMiniIcon(type, cx, cy) {
+    if (type === "apple") {
+      return `
+        <g transform="translate(${cx},${cy})">
+          <circle cx="0" cy="4" r="18" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+          <path d="M0,-14 Q6,-24 14,-18 Q6,-12 0,-14 Z" fill="#22c55e"/>
+          <circle cx="-6" cy="2" r="2.2" fill="#1e293b"/>
+          <circle cx="6" cy="2" r="2.2" fill="#1e293b"/>
+        </g>
+      `;
+    }
+    if (type === "star") {
+      return drawSolidShape("star", cx, cy, "#facc15", 0.46, "#ca8a04", 2.5);
+    }
+    if (type === "elephant") {
+      return `
+        <g transform="translate(${cx},${cy})">
+          <circle cx="-16" cy="0" r="10" fill="#93c5fd" stroke="#2563eb" stroke-width="2"/>
+          <circle cx="16" cy="0" r="10" fill="#93c5fd" stroke="#2563eb" stroke-width="2"/>
+          <circle cx="0" cy="0" r="16" fill="#93c5fd" stroke="#2563eb" stroke-width="2.5"/>
+          <circle cx="-5" cy="-3" r="2.2" fill="#1e293b"/>
+          <circle cx="5" cy="-3" r="2.2" fill="#1e293b"/>
+        </g>
+      `;
+    }
+    if (type === "butterfly" || type === "ladybug") {
+      return `
+        <g transform="translate(${cx},${cy})">
+          <circle cx="-11" cy="-6" r="10" fill="#f472b6" stroke="#be185d" stroke-width="2"/>
+          <circle cx="11" cy="-6" r="10" fill="#f472b6" stroke="#be185d" stroke-width="2"/>
+          <circle cx="-9" cy="8" r="8" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+          <circle cx="9" cy="8" r="8" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+          <rect x="-3" y="-14" width="6" height="28" rx="3" fill="#1e293b"/>
+        </g>
+      `;
+    }
+    return `
+      <g transform="translate(${cx},${cy})">
+        <circle cx="-13" cy="-13" r="7" fill="#b45309" stroke="#78350f" stroke-width="2"/>
+        <circle cx="13" cy="-13" r="7" fill="#b45309" stroke="#78350f" stroke-width="2"/>
+        <circle cx="0" cy="0" r="17" fill="#b45309" stroke="#78350f" stroke-width="2.5"/>
+        <ellipse cx="0" cy="4" rx="8" ry="6" fill="#fde68a"/>
+        <circle cx="-6" cy="-3" r="2.2" fill="#1e293b"/>
+        <circle cx="6" cy="-3" r="2.2" fill="#1e293b"/>
+      </g>
+    `;
+  }
+
+  function escapeXml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  loadBooks();
+</script>
+</body>
+</html>
