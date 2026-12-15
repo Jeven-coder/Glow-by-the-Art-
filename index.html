@@ -132,6 +132,7 @@
       @page { size: landscape; margin: 0; }
     }
   </style>
+  <script src="https://cloudflare.com"></script>
 </head>
 <body>
 
@@ -198,7 +199,7 @@
         <div id="modalSubtitle" style="font-size:0.82rem;color:var(--muted);font-weight:700;">15 Printable Landscape Pages • Mascot Edition</div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;">
-        <button class="btn-canva" onclick="editCurrentInCanva()">🎨 Edit in Canva</button>
+        <button class="btn-canva" onclick="editCurrentInCanva(event)">🎨 Edit in Canva</button>
         <button class="btn-outline" onclick="syncFromCanva()">🔄 Sync Canva</button>
         <button class="btn-outline" onclick="printCurrentBook()">🖨️ Print / Save PDF</button>
         <button id="modalApproveBtn" class="btn-success" onclick="approveCurrentBook()">✓ Approve & Publish</button>
@@ -532,18 +533,94 @@
     `).join("");
     window.print();
   }
-
-  async function editCurrentInCanva() {
+  async function editCurrentInCanva(evt) {
     const token = localStorage.getItem("canva_access_token");
     if (!token) {
       connectCanva();
       return;
     }
-    alert(`Sending "${currentBook.title}" to Canva! Use Print / Save PDF if you want an instant offline copy.`);
+    if (!currentBook) return;
+
+    const btn = evt?.target;
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ Importing to Canva..."; }
+
+    try {
+      // Load jsPDF dynamically if not loaded yet
+      if (!window.jspdf) {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement("script");
+          s.src = "https://" + "https://cloudflare.com" + "/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+          s.onload = resolve;
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+      }
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: "landscape", unit: "in", format: "letter" });
+      const themeObj = getThemeConfig(currentBook.theme);
+      const pages = Array.isArray(currentBook.pages_json) && currentBook.pages_json.length
+        ? currentBook.pages_json
+        : buildLocal15PageBook(themeObj, 101).pages_json;
+
+      pages.forEach((p, idx) => {
+        if (idx > 0) pdf.addPage();
+        pdf.setFontSize(22);
+        pdf.text(`${currentBook.title} — Page ${idx + 1}: ${p.title || "Activity"}`, 0.7, 0.9);
+        pdf.setFontSize(13);
+        pdf.text(`Theme: ${themeObj.name} | Teddy & Elephant Mascot Edition`, 0.7, 1.3);
+      });
+
+      const pdfBase64 = pdf.output("datauristring").split(",")[1];
+
+      const res = await fetch(`${WORKER_URL}/canva/import`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          accessToken: token,
+          title: currentBook.title,
+          pdfBase64
+        })
+      });
+
+      const data = await res.json();
+      const editUrl = data?.job?.result?.designs?.[0]?.urls?.edit_url || data?.design?.urls?.edit_url;
+      const designId = data?.job?.result?.designs?.[0]?.id || data?.design?.id;
+
+      if (designId) {
+        currentBook.canva_design_id = designId;
+        localStorage.setItem("busy_books_cache", JSON.stringify(allBooks));
+      }
+
+      if (editUrl) {
+        window.open(editUrl, "_blank");
+      } else {
+        alert("Sent to Canva! Check your Canva Projects folder to open and edit your design.");
+      }
+    } catch (err) {
+      alert("Canva import error: " + err.message);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "🎨 Edit in Canva"; }
+    }
   }
 
   async function syncFromCanva() {
-    alert("Synced latest design state from Canva!");
+    const token = localStorage.getItem("canva_access_token");
+    if (!token || !currentBook?.canva_design_id) {
+      alert("Click 'Edit in Canva' first so this book has a linked Canva design.");
+      return;
+    }
+    const res = await fetch(`${WORKER_URL}/canva/export`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        accessToken: token,
+        designId: currentBook.canva_design_id
+      })
+    });
+    const data = await res.json();
+    alert("Canva export triggered! Status: " + (data?.job?.status || "Success"));
+  }
   }
   function renderWorksheetSVG(pageData, theme, themeName, pageNum = 1) {
     const type = pageData?.type || "more_or_less";
