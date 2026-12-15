@@ -545,7 +545,172 @@
   async function syncFromCanva() {
     alert("Synced latest design state from Canva!");
   }
+  function renderWorksheetSVG(pageData, theme, themeName, pageNum = 1) {
+    const type = pageData?.type || "more_or_less";
+    const title = pageData?.title || "Activity Page";
 
+    return `
+      <svg viewBox="0 0 1100 850" xmlns="http://w3.org">
+        <defs>
+          <linearGradient id="sky_${theme.id}_${pageNum}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${theme.skyTop}" />
+            <stop offset="100%" stop-color="${theme.skyBottom}" />
+          </linearGradient>
+          <linearGradient id="ground_${theme.id}_${pageNum}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${theme.groundTop}" />
+            <stop offset="100%" stop-color="${theme.groundBottom}" />
+          </linearGradient>
+          <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
+            <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.22"/>
+          </filter>
+        </defs>
+
+        <rect width="1100" height="850" fill="url(#sky_${theme.id}_${pageNum})" />
+        ${renderThemeScenery(theme)}
+
+        <g filter="url(#softShadow)">
+          <rect x="250" y="24" width="600" height="145" rx="72" fill="${theme.bannerFill}" stroke="${theme.bannerStroke}" stroke-width="6"/>
+          <circle cx="295" cy="52" r="36" fill="${theme.bannerFill}"/>
+          <circle cx="805" cy="52" r="36" fill="${theme.bannerFill}"/>
+          <circle cx="550" cy="28" r="42" fill="${theme.bannerFill}"/>
+        </g>
+
+        <text x="550" y="72" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="38" font-weight="700" fill="#2563eb" stroke="#ffffff" stroke-width="6" paint-order="stroke">My Busy Book</text>
+        <text x="550" y="128" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="44" font-weight="700" fill="${theme.titleMain}" stroke="#1e293b" stroke-width="4" paint-order="stroke">${escapeXml(title)}</text>
+
+        <g transform="translate(36, 32)">
+          <rect width="190" height="42" rx="21" fill="rgba(255,255,255,0.92)" stroke="${theme.bannerStroke}" stroke-width="3"/>
+          <text x="95" y="27" text-anchor="middle" font-family="Nunito, sans-serif" font-size="16" font-weight="900" fill="#1e293b">${escapeXml(themeName)}</text>
+        </g>
+        <g transform="translate(935, 32)">
+          <rect width="128" height="42" rx="21" fill="rgba(255,255,255,0.92)" stroke="${theme.bannerStroke}" stroke-width="3"/>
+          <text x="64" y="27" text-anchor="middle" font-family="Nunito, sans-serif" font-size="16" font-weight="900" fill="#1e293b">Page ${pageNum} / 15</text>
+        </g>
+
+        <rect x="65" y="185" width="970" height="585" rx="28" fill="#ffffff" stroke="${theme.bannerStroke}" stroke-width="5" filter="url(#softShadow)"/>
+
+        ${renderActivityBoard(type, pageData, theme)}
+
+        <path d="M0,765 Q275,735 550,765 T1100,765 L1100,850 L0,850 Z" fill="url(#ground_${theme.id}_${pageNum})" />
+        ${renderGroundProps(theme)}
+
+        ${renderTeddyMascot(68, 745, theme.mascotGear)}
+        ${renderElephantMascot(1025, 745, theme.mascotGear)}
+      </svg>
+    `;
+  }
+
+  function renderThemeScenery(theme) {
+    if (theme.id === "space") {
+      return `
+        <circle cx="140" cy="115" r="8" fill="#fef08a"/>
+        <circle cx="960" cy="120" r="10" fill="#fef08a"/>
+        <g transform="translate(965, 135) rotate(-18)">
+          <circle cx="0" cy="0" r="34" fill="#f59e0b"/>
+          <ellipse cx="0" cy="0" rx="58" ry="14" fill="none" stroke="#fde047" stroke-width="7"/>
+        </g>
+      `;
+    }
+    if (theme.id === "dinosaurs") {
+      return `
+        <polygon points="90,210 155,95 215,210" fill="#78350f"/>
+        <polygon points="138,125 155,95 172,125" fill="#ef4444"/>
+        <circle cx="965" cy="120" r="38" fill="#facc15" stroke="#f59e0b" stroke-width="5"/>
+      `;
+    }
+    if (theme.id === "ocean") {
+      return `
+        <circle cx="130" cy="120" r="16" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.75"/>
+        <circle cx="950" cy="115" r="18" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.75"/>
+      `;
+    }
+    if (theme.id === "candy") {
+      return `
+        <g transform="translate(135,120)">
+          <rect x="-4" y="15" width="8" height="45" fill="#ffffff"/>
+          <circle cx="0" cy="0" r="26" fill="#ec4899" stroke="#ffffff" stroke-width="6"/>
+        </g>
+        <g transform="translate(965,120)">
+          <rect x="-4" y="15" width="8" height="45" fill="#ffffff"/>
+          <circle cx="0" cy="0" r="26" fill="#8b5cf6" stroke="#ffffff" stroke-width="6"/>
+        </g>
+      `;
+    }
+    return `
+      <circle cx="965" cy="115" r="40" fill="#fde047" stroke="#f59e0b" stroke-width="5"/>
+      <g fill="#ffffff" opacity="0.9">
+        <circle cx="120" cy="115" r="26"/>
+        <circle cx="148" cy="108" r="32"/>
+        <circle cx="178" cy="115" r="24"/>
+      </g>
+    `;
+  }
+
+  function renderGroundProps(theme) {
+    const colors = ["#f472b6", "#facc15", "#60a5fa", "#fb923c"];
+    let props = "";
+    for (let i = 0; i < 6; i++) {
+      const x = 180 + i * 145;
+      const c = colors[i % colors.length];
+      props += `
+        <g transform="translate(${x}, 802)">
+          <circle cx="-8" cy="-6" r="8" fill="${c}"/>
+          <circle cx="8" cy="-6" r="8" fill="${c}"/>
+          <circle cx="-8" cy="6" r="8" fill="${c}"/>
+          <circle cx="8" cy="6" r="8" fill="${c}"/>
+          <circle cx="0" cy="0" r="7" fill="#fef08a"/>
+        </g>
+      `;
+    }
+    return props;
+  }
+
+  function renderTeddyMascot(cx, cy, gear) {
+    const helmet = gear === "space"
+      ? `<circle cx="0" cy="-22" r="54" fill="rgba(186,230,253,0.35)" stroke="#38bdf8" stroke-width="4"/>`
+      : gear === "ocean"
+      ? `<rect x="-26" y="-34" width="52" height="20" rx="8" fill="rgba(56,189,248,0.45)" stroke="#0284c7" stroke-width="3"/>`
+      : gear === "dino" || gear === "jungle"
+      ? `<ellipse cx="0" cy="-56" rx="36" ry="9" fill="#d97706"/><path d="M-20,-56 Q0,-76 20,-56 Z" fill="#f59e0b"/>`
+      : "";
+
+    return `
+      <g transform="translate(${cx}, ${cy})" filter="url(#softShadow)">
+        <circle cx="-30" cy="-50" r="15" fill="#b45309" stroke="#78350f" stroke-width="3"/>
+        <circle cx="30" cy="-50" r="15" fill="#b45309" stroke="#78350f" stroke-width="3"/>
+        <ellipse cx="0" cy="30" rx="36" ry="40" fill="#b45309" stroke="#78350f" stroke-width="3"/>
+        <ellipse cx="0" cy="32" rx="22" ry="26" fill="#fde68a"/>
+        <circle cx="0" cy="-20" r="38" fill="#b45309" stroke="#78350f" stroke-width="3"/>
+        <ellipse cx="0" cy="-12" rx="18" ry="14" fill="#fde68a"/>
+        <circle cx="-13" cy="-26" r="4.5" fill="#1e293b"/>
+        <circle cx="13" cy="-26" r="4.5" fill="#1e293b"/>
+        <ellipse cx="0" cy="-16" rx="6" ry="4.5" fill="#451a03"/>
+        <path d="M-8,-8 Q0,-1 8,-8" fill="none" stroke="#451a03" stroke-width="3" stroke-linecap="round"/>
+        ${helmet}
+      </g>
+    `;
+  }
+
+  function renderElephantMascot(cx, cy, gear) {
+    const helmet = gear === "space"
+      ? `<circle cx="0" cy="-20" r="56" fill="rgba(186,230,253,0.35)" stroke="#38bdf8" stroke-width="4"/>`
+      : gear === "ocean"
+      ? `<rect x="-26" y="-32" width="52" height="20" rx="8" fill="rgba(56,189,248,0.45)" stroke="#0284c7" stroke-width="3"/>`
+      : "";
+
+    return `
+      <g transform="translate(${cx}, ${cy})" filter="url(#softShadow)">
+        <ellipse cx="-38" cy="-18" rx="22" ry="30" fill="#93c5fd" stroke="#2563eb" stroke-width="3"/>
+        <ellipse cx="38" cy="-18" rx="22" ry="30" fill="#93c5fd" stroke="#2563eb" stroke-width="3"/>
+        <ellipse cx="0" cy="30" rx="34" ry="38" fill="#93c5fd" stroke="#2563eb" stroke-width="3"/>
+        <circle cx="0" cy="-20" r="36" fill="#93c5fd" stroke="#2563eb" stroke-width="3"/>
+        <path d="M-8,-12 Q-28,6 -12,16 Q-2,18 4,0" fill="#93c5fd" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="-13" cy="-25" r="4.5" fill="#1e293b"/>
+        <circle cx="13" cy="-25" r="4.5" fill="#1e293b"/>
+        ${helmet}
+      </g>
+    `;
+  }
     function renderActivityBoard(type, pageData, theme) {
     // 1. MORE OR LESS?
     if (type === "more_or_less") {
