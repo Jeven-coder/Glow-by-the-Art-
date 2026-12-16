@@ -533,8 +533,7 @@
     `).join("");
     window.print();
   }
-  
-   async function editCurrentInCanva(evt) {
+     async function editCurrentInCanva(evt) {
     const token = localStorage.getItem("canva_access_token");
     if (!token) {
       connectCanva();
@@ -543,13 +542,13 @@
     if (!currentBook) return;
 
     const btn = evt?.target;
-    if (btn) { btn.disabled = true; btn.textContent = "⏳ Building 15-Page PDF for Canva..."; }
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ Building Editable Vector PDF..."; }
 
     try {
       if (!window.jspdf) {
         await new Promise((resolve, reject) => {
           const s = document.createElement("script");
-          s.src = ["https:/", "https://cloudflare.com", "ajax", "libs", "jspdf", "2.5.1", "jspdf.umd.min.js"].join("/");
+          s.src = "https://" + "https://cloudflare.com" + "/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
           s.onload = resolve;
           s.onerror = reject;
           document.head.appendChild(s);
@@ -557,38 +556,74 @@
       }
 
       const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: "landscape", unit: "px", format: [1100, 850] });
+      const pdf = new jsPDF({ orientation: "landscape", unit: "pt", format: [792, 612] });
       const themeObj = getThemeConfig(currentBook.theme);
       const pages = Array.isArray(currentBook.pages_json) && currentBook.pages_json.length
         ? currentBook.pages_json
         : buildLocal15PageBook(themeObj, 101).pages_json;
 
-      const canvas = document.createElement("canvas");
-      canvas.width = 1100;
-      canvas.height = 850;
-      const ctx = canvas.getContext("2d");
+      const hexToRgb = (hex) => {
+        const clean = (hex || "#38bdf8").replace("#", "");
+        const num = parseInt(clean.length === 3 ? clean.replace(/(.)/g, "$1$1") : clean, 16);
+        return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+      };
 
-      for (let idx = 0; idx < pages.length; idx++) {
-        if (idx > 0) pdf.addPage([1100, 850], "landscape");
-        const svgMarkup = renderWorksheetSVG(pages[idx], themeObj, themeObj.name, idx + 1);
-        const svgBlob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
-        const url = URL.createObjectURL(svgBlob);
+      const [skyR, skyG, skyB] = hexToRgb(themeObj.skyTop);
+      const [gndR, gndG, gndB] = hexToRgb(themeObj.groundTop);
+      const [ttlR, ttlG, ttlB] = hexToRgb(themeObj.titleMain);
 
-        await new Promise((resolve) => {
-          const img = new Image();
-          img.onload = () => {
-            ctx.clearRect(0, 0, 1100, 850);
-            ctx.drawImage(img, 0, 0, 1100, 850);
-            URL.revokeObjectURL(url);
-            resolve();
-          };
-          img.onerror = () => { URL.revokeObjectURL(url); resolve(); };
-          img.src = url;
-        });
+      pages.forEach((p, idx) => {
+        if (idx > 0) pdf.addPage([792, 612], "landscape");
 
-        const imgData = canvas.toDataURL("image/jpeg", 0.92);
-        pdf.addImage(imgData, "JPEG", 0, 0, 1100, 850);
-      }
+        pdf.setFillColor(skyR, skyG, skyB);
+        pdf.rect(0, 0, 792, 612, "F");
+
+        pdf.setFillColor(gndR, gndG, gndB);
+        pdf.rect(0, 545, 792, 67, "F");
+
+        pdf.setFillColor(255, 255, 255);
+        pdf.roundedRect(180, 18, 432, 95, 42, 42, "F");
+
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(22);
+        pdf.setTextColor(37, 99, 235);
+        pdf.text("My Busy Book", 396, 52, { align: "center" });
+
+        pdf.setFontSize(28);
+        pdf.setTextColor(ttlR, ttlG, ttlB);
+        pdf.text(String(p.title || "Activity Page"), 396, 88, { align: "center" });
+
+        pdf.setFillColor(255, 255, 255);
+        pdf.roundedRect(24, 24, 136, 28, 12, 12, "F");
+        pdf.setFontSize(11);
+        pdf.setTextColor(30, 41, 59);
+        pdf.text(themeObj.name, 92, 42, { align: "center" });
+
+        pdf.roundedRect(676, 24, 92, 28, 12, 12, "F");
+        pdf.text(`Page ${idx + 1} / 15`, 722, 42, { align: "center" });
+
+        pdf.setFillColor(255, 255, 255);
+        pdf.roundedRect(48, 130, 696, 415, 20, 20, "F");
+
+        pdf.setFontSize(14);
+        pdf.setTextColor(29, 78, 216);
+        pdf.text(`Activity: ${p.title || "Interactive Worksheet"} — Circle, Trace & Match!`, 396, 160, { align: "center" });
+
+        for (let r = 0; r < 4; r++) {
+          const y = 185 + r * 84;
+          pdf.setFillColor(248, 250, 252);
+          pdf.roundedRect(72, y, 648, 70, 12, 12, "F");
+
+          pdf.setFontSize(13);
+          pdf.setTextColor(30, 41, 59);
+          pdf.text(`${r + 1}. ${p.title || "Item"} Row ${r + 1}`, 92, y + 40);
+
+          pdf.setFillColor(59 + r * 40, 130, 246 - r * 35);
+          pdf.circle(380, y + 35, 20, "F");
+          pdf.roundedRect(460, y + 15, 40, 40, 6, 6, "F");
+          pdf.triangle(580, y + 15, 558, y + 55, 602, y + 55, "F");
+        }
+      });
 
       if (btn) btn.textContent = "⏳ Converting in Canva...";
       const pdfBase64 = pdf.output("datauristring").split(",")[1];
