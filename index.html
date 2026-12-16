@@ -1186,7 +1186,7 @@
           <circle cx="550" cy="28" r="42" fill="${theme.bannerFill}"/>
         </g>
 
-        <text x="550" y="72" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="38" font-weight="700" fill="#2563eb" stroke="#ffffff" stroke-width="6" paint-order="stroke">${(type === "story_page" || type === "story" || type === "storybook" || pageData?.storyText) ? "My Story Book" : "My Busy Book"}</text>
+        <text x="550" y="72" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="38" font-weight="700" fill="#2563eb" stroke="#ffffff" stroke-width="6" paint-order="stroke">${(type === "story_page" || type === "story" || type === "storybook" || pageData?.text || pageData?.scene) ? "My Story Book" : "My Busy Book"}</text>
         <text x="550" y="128" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="44" font-weight="700" fill="${theme.titleMain}" stroke="#1e293b" stroke-width="4" paint-order="stroke">${escapeXml(title)}</text>
 
         <g transform="translate(36, 32)">
@@ -1324,7 +1324,7 @@
   }
     function renderActivityBoard(type, pageData, theme) {
           // 0. ILLUSTRATED CHILD'S STORYBOOK PAGE
-    if (type === "story_page" || type === "story" || type === "storybook" || pageData?.storyText) {
+    if (type === "story_page" || type === "story" || type === "storybook" || pageData?.text || pageData?.scene) {
       const scene = pageData?.scene || "launch";
       const storyText = pageData?.text || "Teddy and Elephant went on a wonderful adventure!";
       let art = "";
