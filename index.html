@@ -357,36 +357,36 @@
     }
   }
 
-  function buildLocal10PageStorybook(themeObj, editionNumber) {
-    const scenes = new Array(
-      { title: "Blast Off to Adventure!", scene: "launch", text: "One sunny morning, Teddy and Elephant packed their little backpacks and set off to explore " + themeObj.name + "!" },
-      { title: "Sparkling Skies Above", scene: "stars", text: "With a cheerful laugh, they looked up at the bright twinkling sky as colorful clouds floated by." },
-      { title: "The Golden Ring Wonder", scene: "planet", text: "Elephant pointed with his trunk in amazement. Look Teddy! Everything in " + themeObj.name + " shines so bright!" },
-      { title: "Playing Hide-and-Seek", scene: "stars", text: "Little stars and friendly butterflies danced around them, playing a joyful game of hide-and-seek." },
-      { title: "Cozy Picnic Time", scene: "moon", text: "They found a soft sunny spot to sit down and share crunchy star crackers and sweet fruity juice." },
-      { title: "Meeting a Friendly Pal", scene: "alien", text: "From behind a sparkling rock hopped a cheerful new friend. Welcome to " + themeObj.name + "! smiled their new pal." },
-      { title: "Collecting Magic Treasures", scene: "moon", text: "Together they gathered five glowing treasures to remember their wonderful day." },
-      { title: "Stepping Across the River", scene: "river", text: "Holding hands, Teddy and Elephant hopped safely across smooth stepping stones while fish splashed below." },
-      { title: "Golden Sunset Wave", scene: "volcano", text: "As the sky turned warm orange and pink, they waved goodbye to their new friends." },
-      { title: "Sweet Bedtime Dreams", scene: "ending", text: "Tucked safely into bed that night, Teddy and Elephant smiled and dreamed of their next big adventure." }
-    );
+function buildLocal10PageStorybook(themeObj, editionNumber) {
+  const scenes = [
+    { title: "Blast Off to Adventure!", scene: "rocket_launch", text: "Zoom, whoosh, blast off! One bright morning, Teddy and Elephant strapped on their space helmets and zoomed into the starry galaxy." },
+    { title: "Sparkling Skies Above", scene: "nebula_clouds", text: "With a cheerful giggle, they floated past twinkling constellations and swirling clouds of cotton-candy stardust." },
+    { title: "The Golden Ring Wonder", scene: "saturn_ring", text: "Elephant pointed his trunk in amazement. 'Look, Teddy! That giant golden planet is wearing a glowing hula-hoop!'" },
+    { title: "Playing Hide-and-Seek", scene: "stars", text: "Shimmering moon-butterflies danced around moon craters, playing a joyful game of cosmic hide-and-seek." },
+    { title: "Cozy Crater Picnic", scene: "moon", text: "They spread a cozy blanket inside a sunny crater to munch on crunchy star-crackers and sip sweet moonberry juice." },
+    { title: "Meeting a Friendly Pal", scene: "alien", text: "Boing, boing! From behind a sparkling crystal rock hopped a cheerful green alien. 'Welcome, Space Explorers!' he smiled." },
+    { title: "Collecting Magic Treasures", scene: "moon", text: "Together, the three friends gathered five glowing moon-gems—one, two, three, four, five—to remember their adventure." },
+    { title: "Stepping Across the Stardust River", scene: "river", text: "Holding hands, Teddy and Elephant hopped across smooth meteor stones while colorful star-fish splashed below." },
+    { title: "Golden Galaxy Sunset", scene: "volcano", text: "As the sky turned warm orange and magenta, they waved goodbye to their new alien pal and boarded their rocket." },
+    { title: "Sweet Bedtime Dreams", scene: "ending", text: "Tucked safely into bed that night, Teddy and Elephant smiled and dreamed of their next big adventure." }
+  ];
 
-    return {
-      id: "local-story-" + Date.now(),
-      title: "Teddy & Elephant: " + themeObj.name + " Story #" + editionNumber,
-      theme: themeObj.name,
-      book_type: "storybook",
-      price_php: 149,
-      status: "pending",
-      pages_json: scenes.map((s, idx) => ({
-        page: idx + 1,
-        type: "story_page",
-        title: s.title,
-        scene: s.scene,
-        text: s.text
-      }))
-    };
-  }
+  return {
+    id: "local-story-" + Date.now(),
+    title: "Teddy & Elephant: " + themeObj.name + " Story #" + editionNumber,
+    theme: themeObj.name,
+    book_type: "storybook",
+    price_php: 149,
+    status: "pending",
+    pages_json: scenes.map((s, idx) => ({
+      page: idx + 1,
+      type: "story_page",
+      title: s.title,
+      scene: s.scene,
+      text: s.text
+    }))
+  };
+}
 
   function toggleBrowserAuto() {
     const btn = document.getElementById("autoToggleBtn");
@@ -1156,6 +1156,51 @@
     const data = await res.json();
     alert("Canva export triggered! Status: " + (data?.job?.status || "Success"));
   }
+  function renderSpaceSceneSvg(sceneKey) {
+  const starfield = `
+    <rect width="800" height="360" rx="22" fill="#131836"/>
+    <circle cx="85" cy="52" r="3" fill="#FFF3B0"/><circle cx="195" cy="38" r="2.2" fill="#FFFFFF"/>
+    <circle cx="330" cy="64" r="3.5" fill="#FFD166"/><circle cx="495" cy="42" r="2.5" fill="#FFFFFF"/>
+    <circle cx="655" cy="58" r="3" fill="#FFF3B0"/><circle cx="735" cy="110" r="2.2" fill="#A5B4FC"/>
+    <path d="M0 288 Q200 248 400 282 T800 272 L800 360 L0 360 Z" fill="#252D59"/>
+  `;
+
+  const scenes = {
+    rocket_launch: `
+      ${starfield}
+      <ellipse cx="400" cy="308" rx="135" ry="22" fill="#3B4682"/>
+      <path d="M362 238 L330 282 L362 270 Z" fill="#EF476F" stroke="#1E293B" stroke-width="3"/>
+      <path d="M438 238 L470 282 L438 270 Z" fill="#EF476F" stroke="#1E293B" stroke-width="3"/>
+      <ellipse cx="400" cy="285" rx="22" ry="38" fill="#FF9F1C"/>
+      <ellipse cx="400" cy="280" rx="12" ry="24" fill="#FFE66D"/>
+      <path d="M400 72 C448 128 448 214 438 255 L362 255 C352 214 352 128 400 72 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="4"/>
+      <path d="M400 72 C423 103 431 124 434 140 L366 140 C369 124 377 103 400 72 Z" fill="#EF476F"/>
+      <circle cx="400" cy="176" r="25" fill="#38BDF8" stroke="#1E293B" stroke-width="4"/>
+    `,
+    nebula_clouds: `
+      ${starfield}
+      <circle cx="240" cy="150" r="55" fill="#F472B6" opacity="0.55"/>
+      <circle cx="290" cy="145" r="65" fill="#C084FC" opacity="0.55"/>
+      <circle cx="345" cy="158" r="50" fill="#38BDF8" opacity="0.55"/>
+      <circle cx="530" cy="130" r="50" fill="#FBBF24" opacity="0.45"/>
+      <circle cx="585" cy="140" r="60" fill="#F472B6" opacity="0.55"/>
+      <polygon points="410,95 418,118 442,118 423,132 430,155 410,141 390,155 397,132 378,118 402,118" fill="#FDE047" stroke="#1E293B" stroke-width="3"/>
+    `,
+    saturn_ring: `
+      ${starfield}
+      <circle cx="400" cy="172" r="78" fill="#F59E0B" stroke="#1E293B" stroke-width="4"/>
+      <path d="M325 156 Q400 182 475 156" fill="none" stroke="#FBBF24" stroke-width="10"/>
+      <ellipse cx="400" cy="178" rx="168" ry="35" transform="rotate(-14 400 178)" fill="none" stroke="#FDE047" stroke-width="12"/>
+      <ellipse cx="400" cy="178" rx="168" ry="35" transform="rotate(-14 400 178)" fill="none" stroke="#1E293B" stroke-width="3"/>
+      <circle cx="205" cy="110" r="16" fill="#38BDF8" stroke="#1E293B" stroke-width="3"/>
+      <circle cx="615" cy="125" r="20" fill="#A78BFA" stroke="#1E293B" stroke-width="3"/>
+    `
+  };
+
+  return `<svg viewBox="0 0 800 360" width="100%" height="100%" xmlns="http://w3.org">
+    ${scenes[sceneKey] || scenes.rocket_launch}
+  </svg>`;
+}
   function renderWorksheetSVG(pageData, theme, themeName, pageNum = 1, totalPages = 15) {
     const type = pageData?.type || "more_or_less";
     const title = pageData?.title || "Activity Page";
@@ -1200,7 +1245,9 @@
 
         <rect x="65" y="185" width="970" height="585" rx="28" fill="#ffffff" stroke="${theme.bannerStroke}" stroke-width="5" filter="url(#softShadow)"/>
 
-        ${renderActivityBoard(type, pageData, theme)}
+        ${(type === "story_page" || type === "story" || type === "storybook" || pageData?.text || pageData?.scene)
+  ? `<svg x="95" y="205" width="910" height="295" viewBox="0 0 800 360">${renderSpaceSceneSvg(pageData?.scene || pageData?.sceneKey)}</svg>${renderActivityBoard(type, pageData, theme)}`
+  : renderActivityBoard(type, pageData, theme)}
 
         <path d="M0,765 Q275,735 550,765 T1100,765 L1100,850 L0,850 Z" fill="url(#ground_${theme.id}_${pageNum})" />
         ${renderGroundProps(theme)}
@@ -1397,9 +1444,7 @@
       }
 
       return `
-        <rect x="95" y="205" width="910" height="295" rx="24" fill="#f0f9ff" stroke="#bae6fd" stroke-width="3"/>
-        ${art}
-        <rect x="95" y="520" width="910" height="195" rx="24" fill="#fffbeb" stroke="#f59e0b" stroke-width="4"/>
+  <rect x="95" y="520" width="910" height="195" rx="24" fill="#fffbeb" stroke="#f59e0b" stroke-width="4"/>
         <foreignObject x="125" y="538" width="850" height="160">
           <div xmlns="http://w3.org" style="font-family:'Fredoka',sans-serif;font-size:27px;line-height:1.42;color:#1e293b;text-align:center;font-weight:600;display:flex;align-items:center;justify-content:center;height:100%;">
             ${escapeXml(storyText)}
