@@ -176,6 +176,7 @@
         <button class="btn-outline" onclick="connectCanva()">🔗 Connect Canva</button>
         <button id="autoToggleBtn" class="btn-outline" onclick="toggleBrowserAuto()">▶ Demo Auto-Create (20s)</button>
         <button id="generateBtn" class="btn-primary" onclick="generateNewBook()">+ Generate New Theme Book</button>
+      <button class="btn-primary" style="background:linear-gradient(135deg,#ec4899,#8b5cf6)" onclick="triggerGenerateBook(event, 'storybook')">📖 + Generate Storybook</button>
       </div>
     </div>
     <h3 style="margin-bottom:14px;color:#334155;">Pending Your Approval</h3>
@@ -311,26 +312,35 @@
     renderGrids();
   }
 
-  async function generateNewBook() {
-    const btn = document.getElementById("generateBtn");
-    btn.disabled = true;
-    btn.textContent = "⏳ Generating 15 Pages...";
+    async function generateNewBook(evt, bookType = "busy_book") {
+    const btn = evt?.target || document.getElementById("generateBtn");
+    const isStory = bookType === "storybook";
+    const originalText = btn ? btn.textContent : (isStory ? "📖 + Generate Storybook" : "+ Generate New Theme Book");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = isStory ? "⏳ Writing 10-Page Story..." : "⏳ Generating 15 Pages...";
+    }
 
     const chosenTheme = THEMES[themeRotationIndex % THEMES.length];
     themeRotationIndex++;
     const editionNum = Math.floor(100 + Math.random() * 900);
-    const localDraft = buildLocal15PageBook(chosenTheme, editionNum);
+    const localDraft = isStory
+      ? buildLocal10PageStorybook(chosenTheme, editionNum)
+      : buildLocal15PageBook(chosenTheme, editionNum);
 
     try {
       const res = await fetch(`${WORKER_URL}/api/books/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ theme: chosenTheme.name })
+        body: JSON.stringify({ theme: chosenTheme.name, bookType })
       });
       const saved = await res.json();
       if (Array.isArray(saved) && saved[0]) {
         saved[0].theme = chosenTheme.name;
-        saved[0].title = `My Busy Book: ${chosenTheme.name} #${editionNum}`;
+        saved[0].book_type = bookType;
+        saved[0].title = isStory
+          ? `Teddy & Elephant: ${chosenTheme.name} Story #${editionNum}`
+          : `My Busy Book: ${chosenTheme.name} #${editionNum}`;
         allBooks.unshift(saved[0]);
       } else {
         allBooks.unshift(localDraft);
@@ -341,8 +351,41 @@
 
     localStorage.setItem("busy_books_cache", JSON.stringify(allBooks));
     renderGrids();
-    btn.disabled = false;
-    btn.textContent = "+ Generate New Theme Book";
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = originalText;
+    }
+  }
+
+  function buildLocal10PageStorybook(themeObj, editionNumber) {
+    const scenes = new Array(
+      { title: "Blast Off to Adventure!", scene: "launch", text: "One sunny morning, Teddy and Elephant packed their little backpacks and set off to explore " + themeObj.name + "!" },
+      { title: "Sparkling Skies Above", scene: "stars", text: "With a cheerful laugh, they looked up at the bright twinkling sky as colorful clouds floated by." },
+      { title: "The Golden Ring Wonder", scene: "planet", text: "Elephant pointed with his trunk in amazement. Look Teddy! Everything in " + themeObj.name + " shines so bright!" },
+      { title: "Playing Hide-and-Seek", scene: "stars", text: "Little stars and friendly butterflies danced around them, playing a joyful game of hide-and-seek." },
+      { title: "Cozy Picnic Time", scene: "moon", text: "They found a soft sunny spot to sit down and share crunchy star crackers and sweet fruity juice." },
+      { title: "Meeting a Friendly Pal", scene: "alien", text: "From behind a sparkling rock hopped a cheerful new friend. Welcome to " + themeObj.name + "! smiled their new pal." },
+      { title: "Collecting Magic Treasures", scene: "moon", text: "Together they gathered five glowing treasures to remember their wonderful day." },
+      { title: "Stepping Across the River", scene: "river", text: "Holding hands, Teddy and Elephant hopped safely across smooth stepping stones while fish splashed below." },
+      { title: "Golden Sunset Wave", scene: "volcano", text: "As the sky turned warm orange and pink, they waved goodbye to their new friends." },
+      { title: "Sweet Bedtime Dreams", scene: "ending", text: "Tucked safely into bed that night, Teddy and Elephant smiled and dreamed of their next big adventure." }
+    );
+
+    return {
+      id: "local-story-" + Date.now(),
+      title: "Teddy & Elephant: " + themeObj.name + " Story #" + editionNumber,
+      theme: themeObj.name,
+      book_type: "storybook",
+      price_php: 149,
+      status: "pending",
+      pages_json: scenes.map((s, idx) => ({
+        page: idx + 1,
+        type: "story_page",
+        title: s.title,
+        scene: s.scene,
+        text: s.text
+      }))
+    };
   }
 
   function toggleBrowserAuto() {
@@ -600,7 +643,7 @@
         pdf.text(themeObj.name, 92, 42, { align: "center" });
 
         pdf.roundedRect(676, 24, 92, 28, 12, 12, "F");
-        pdf.text("Page " + (idx + 1) + " / 15", 722, 42, { align: "center" });
+        pdf.text("Page " + (idx + 1) + " / " + pages.length, 722, 42, { align: "center" });
 
         // Main White Board
         pdf.setFillColor(255, 255, 255);
@@ -628,6 +671,72 @@
         pdf.setFillColor(30, 41, 59);
         pdf.circle(730, 532, 2.8, "F");
         pdf.circle(746, 532, 2.8, "F");
+
+        // STORYBOOK PAGE (10-Page Illustrated Story Export)
+        if (p.type === "story_page") {
+          const sc = p.scene || "launch";
+          pdf.setFillColor(240, 249, 255);
+          pdf.roundedRect(70, 145, 652, 225, 16, 16, "F");
+
+          if (sc === "launch") {
+            pdf.setFillColor(249, 115, 22);
+            pdf.ellipse(396, 315, 18, 28, "F");
+            pdf.setFillColor(239, 68, 68);
+            pdf.triangle(396, 175, 366, 285, 426, 285, "F");
+            pdf.setFillColor(248, 250, 252);
+            pdf.roundedRect(374, 215, 44, 70, 12, 12, "F");
+            pdf.setFillColor(56, 189, 248);
+            pdf.circle(396, 242, 13, "F");
+          } else if (sc === "planet" || sc === "stars") {
+            pdf.setFillColor(250, 204, 21);
+            pdf.circle(235, 215, 12, "F");
+            pdf.circle(560, 220, 14, "F");
+            pdf.setFillColor(245, 158, 11);
+            pdf.circle(396, 255, 52, "F");
+            pdf.setDrawColor(253, 224, 71);
+            pdf.ellipse(396, 255, 98, 20, "S");
+          } else if (sc === "alien" || sc === "dino_play") {
+            pdf.setFillColor(74, 222, 128);
+            pdf.ellipse(396, 265, 48, 44, "F");
+            pdf.setFillColor(255, 255, 255);
+            pdf.circle(380, 255, 9, "F");
+            pdf.circle(396, 250, 9, "F");
+            pdf.circle(412, 255, 9, "F");
+            pdf.setFillColor(30, 41, 59);
+            pdf.circle(380, 255, 3.5, "F");
+            pdf.circle(396, 250, 3.5, "F");
+            pdf.circle(412, 255, 3.5, "F");
+          } else if (sc === "moon" || sc === "egg") {
+            pdf.setFillColor(254, 243, 199);
+            pdf.ellipse(396, 262, 46, 56, "F");
+            pdf.setFillColor(244, 114, 182);
+            pdf.circle(380, 244, 9, "F");
+            pdf.setFillColor(56, 189, 248);
+            pdf.circle(414, 266, 11, "F");
+            pdf.setFillColor(74, 222, 128);
+            pdf.circle(388, 286, 8, "F");
+          } else {
+            pdf.setFillColor(30, 41, 59);
+            pdf.roundedRect(286, 185, 220, 135, 16, 16, "F");
+            pdf.setFillColor(253, 224, 71);
+            pdf.circle(355, 245, 24, "F");
+            pdf.setFillColor(30, 41, 59);
+            pdf.circle(366, 239, 20, "F");
+            pdf.setFillColor(254, 240, 138);
+            pdf.circle(445, 235, 7, "F");
+            pdf.circle(465, 270, 5, "F");
+          }
+
+          // Editable Story Text Box at Bottom
+          pdf.setFillColor(255, 251, 235);
+          pdf.roundedRect(70, 385, 652, 140, 16, 16, "F");
+          pdf.setFont("helvetica", "bold");
+          pdf.setFontSize(16);
+          pdf.setTextColor(30, 41, 59);
+          const wrappedLines = pdf.splitTextToSize(String(p.text || ""), 600);
+          pdf.text(wrappedLines, 396, 435, { align: "center" });
+        }
+
 
         // PAGE 1: COVER
         if (p.type === "cover") {
@@ -885,7 +994,7 @@
             });
           }
         }
-        
+
                 // PAGE 11: BIG VS. SMALL
         else if (p.type === "big_vs_small") {
           pdf.setFontSize(13);
@@ -1047,7 +1156,7 @@
     const data = await res.json();
     alert("Canva export triggered! Status: " + (data?.job?.status || "Success"));
   }
-  function renderWorksheetSVG(pageData, theme, themeName, pageNum = 1) {
+  function renderWorksheetSVG(pageData, theme, themeName, pageNum = 1, totalPages = 15) {
     const type = pageData?.type || "more_or_less";
     const title = pageData?.title || "Activity Page";
 
@@ -1077,7 +1186,7 @@
           <circle cx="550" cy="28" r="42" fill="${theme.bannerFill}"/>
         </g>
 
-        <text x="550" y="72" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="38" font-weight="700" fill="#2563eb" stroke="#ffffff" stroke-width="6" paint-order="stroke">My Busy Book</text>
+        <text x="550" y="72" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="38" font-weight="700" fill="#2563eb" stroke="#ffffff" stroke-width="6" paint-order="stroke">${type === "story_page" ? "My Story Book" : "My Busy Book"}</text>
         <text x="550" y="128" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="44" font-weight="700" fill="${theme.titleMain}" stroke="#1e293b" stroke-width="4" paint-order="stroke">${escapeXml(title)}</text>
 
         <g transform="translate(36, 32)">
@@ -1086,7 +1195,7 @@
         </g>
         <g transform="translate(935, 32)">
           <rect width="128" height="42" rx="21" fill="rgba(255,255,255,0.92)" stroke="${theme.bannerStroke}" stroke-width="3"/>
-          <text x="64" y="27" text-anchor="middle" font-family="Nunito, sans-serif" font-size="16" font-weight="900" fill="#1e293b">Page ${pageNum} / 15</text>
+          <text x="64" y="27" text-anchor="middle" font-family="Nunito, sans-serif" font-size="16" font-weight="900" fill="#1e293b">Page ${pageNum} / ${totalPages}</text>
         </g>
 
         <rect x="65" y="185" width="970" height="585" rx="28" fill="#ffffff" stroke="${theme.bannerStroke}" stroke-width="5" filter="url(#softShadow)"/>
@@ -1214,6 +1323,91 @@
     `;
   }
     function renderActivityBoard(type, pageData, theme) {
+          // 0. ILLUSTRATED CHILD'S STORYBOOK PAGE
+    if (type === "story_page") {
+      const scene = pageData?.scene || "launch";
+      const storyText = pageData?.text || "Teddy and Elephant went on a wonderful adventure!";
+      let art = "";
+
+      if (scene === "launch") {
+        art = `
+          <g transform="translate(550, 345)">
+            <ellipse cx="0" cy="78" rx="26" ry="38" fill="#f97316"/>
+            <ellipse cx="0" cy="70" rx="14" ry="22" fill="#facc15"/>
+            <path d="M-36,45 L-62,75 L-28,65 Z" fill="#ef4444" stroke="#1e293b" stroke-width="3"/>
+            <path d="M36,45 L62,75 L28,65 Z" fill="#ef4444" stroke="#1e293b" stroke-width="3"/>
+            <path d="M-38,50 C-38,-35 0,-95 0,-95 C0,-95 38,-35 38,50 Z" fill="#f8fafc" stroke="#1e293b" stroke-width="4"/>
+            <path d="M-22,-48 C-10,-78 0,-95 0,-95 C0,-95 10,-78 22,-48 Z" fill="#ef4444" stroke="#1e293b" stroke-width="3"/>
+            <circle cx="0" cy="-10" r="20" fill="#38bdf8" stroke="#1e293b" stroke-width="4"/>
+            <circle cx="-6" cy="-16" r="5" fill="#ffffff" opacity="0.8"/>
+          </g>
+        `;
+      } else if (scene === "planet" || scene === "stars") {
+        art = `
+          <g transform="translate(550, 340)">
+            <circle cx="-220" cy="-50" r="16" fill="#facc15" stroke="#f59e0b" stroke-width="3"/>
+            <circle cx="230" cy="-40" r="18" fill="#facc15" stroke="#f59e0b" stroke-width="3"/>
+            <circle cx="-160" cy="55" r="12" fill="#fde047"/>
+            <circle cx="180" cy="60" r="14" fill="#fde047"/>
+            <g transform="rotate(-15)">
+              <circle cx="0" cy="0" r="76" fill="#f59e0b" stroke="#1e293b" stroke-width="4"/>
+              <ellipse cx="0" cy="0" rx="145" ry="28" fill="none" stroke="#fde047" stroke-width="14"/>
+              <ellipse cx="0" cy="0" rx="145" ry="28" fill="none" stroke="#1e293b" stroke-width="3"/>
+            </g>
+          </g>
+        `;
+      } else if (scene === "alien" || scene === "dino_play") {
+        art = `
+          <g transform="translate(550, 355)">
+            <line x1="-22" y1="-58" x2="-34" y2="-88" stroke="#16a34a" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="-34" cy="-92" r="9" fill="#facc15" stroke="#1e293b" stroke-width="3"/>
+            <line x1="22" y1="-58" x2="34" y2="-88" stroke="#16a34a" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="34" cy="-92" r="9" fill="#facc15" stroke="#1e293b" stroke-width="3"/>
+            <ellipse cx="0" cy="0" rx="68" ry="62" fill="#4ade80" stroke="#1e293b" stroke-width="4"/>
+            <circle cx="-24" cy="-12" r="13" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+            <circle cx="0" cy="-18" r="13" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+            <circle cx="24" cy="-12" r="13" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+            <circle cx="-24" cy="-12" r="5" fill="#1e293b"/>
+            <circle cx="0" cy="-18" r="5" fill="#1e293b"/>
+            <circle cx="24" cy="-12" r="5" fill="#1e293b"/>
+            <path d="M-20,22 Q0,40 20,22" fill="none" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+          </g>
+        `;
+      } else if (scene === "moon" || scene === "egg") {
+        art = `
+          <g transform="translate(550, 350)">
+            <ellipse cx="0" cy="10" rx="64" ry="78" fill="#fef3c7" stroke="#1e293b" stroke-width="4"/>
+            <circle cx="-24" cy="-18" r="12" fill="#f472b6"/>
+            <circle cx="26" cy="14" r="15" fill="#38bdf8"/>
+            <circle cx="-14" cy="42" r="11" fill="#4ade80"/>
+            <path d="M-58,4 L-26,-10 L0,8 L28,-12 L58,6" fill="none" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+          </g>
+        `;
+      } else {
+        art = `
+          <g transform="translate(550, 345)">
+            <rect x="-150" y="-75" width="300" height="165" rx="22" fill="#1e293b" stroke="#38bdf8" stroke-width="5"/>
+            <circle cx="-55" cy="-10" r="34" fill="#fde047"/>
+            <circle cx="-40" cy="-18" r="28" fill="#1e293b"/>
+            <circle cx="65" cy="-22" r="9" fill="#fef08a"/>
+            <circle cx="95" cy="24" r="7" fill="#fef08a"/>
+            <circle cx="30" cy="36" r="8" fill="#fef08a"/>
+          </g>
+        `;
+      }
+
+      return `
+        <rect x="95" y="205" width="910" height="295" rx="24" fill="#f0f9ff" stroke="#bae6fd" stroke-width="3"/>
+        ${art}
+        <rect x="95" y="520" width="910" height="195" rx="24" fill="#fffbeb" stroke="#f59e0b" stroke-width="4"/>
+        <foreignObject x="125" y="538" width="850" height="160">
+          <div xmlns="http://w3.org" style="font-family:'Fredoka',sans-serif;font-size:27px;line-height:1.42;color:#1e293b;text-align:center;font-weight:600;display:flex;align-items:center;justify-content:center;height:100%;">
+            ${escapeXml(storyText)}
+          </div>
+        </foreignObject>
+      `;
+    }
+
     // 1. MORE OR LESS?
     if (type === "more_or_less") {
       const rows = pageData?.rows || [
