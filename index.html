@@ -533,7 +533,8 @@
     `).join("");
     window.print();
   }
-  async function editCurrentInCanva(evt) {
+  
+   async function editCurrentInCanva(evt) {
     const token = localStorage.getItem("canva_access_token");
     if (!token) {
       connectCanva();
@@ -542,14 +543,13 @@
     if (!currentBook) return;
 
     const btn = evt?.target;
-    if (btn) { btn.disabled = true; btn.textContent = "⏳ Importing to Canva..."; }
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ Building 15-Page PDF for Canva..."; }
 
     try {
-      // Load jsPDF dynamically if not loaded yet
       if (!window.jspdf) {
         await new Promise((resolve, reject) => {
           const s = document.createElement("script");
-          s.src = "https://" + "https://cloudflare.com" + "/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+          s.src = ["https:/", "https://cloudflare.com", "ajax", "libs", "jspdf", "2.5.1", "jspdf.umd.min.js"].join("/");
           s.onload = resolve;
           s.onerror = reject;
           document.head.appendChild(s);
@@ -557,20 +557,40 @@
       }
 
       const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: "landscape", unit: "in", format: "letter" });
+      const pdf = new jsPDF({ orientation: "landscape", unit: "px", format: [1100, 850] });
       const themeObj = getThemeConfig(currentBook.theme);
       const pages = Array.isArray(currentBook.pages_json) && currentBook.pages_json.length
         ? currentBook.pages_json
         : buildLocal15PageBook(themeObj, 101).pages_json;
 
-      pages.forEach((p, idx) => {
-        if (idx > 0) pdf.addPage();
-        pdf.setFontSize(22);
-        pdf.text(`${currentBook.title} — Page ${idx + 1}: ${p.title || "Activity"}`, 0.7, 0.9);
-        pdf.setFontSize(13);
-        pdf.text(`Theme: ${themeObj.name} | Teddy & Elephant Mascot Edition`, 0.7, 1.3);
-      });
+      const canvas = document.createElement("canvas");
+      canvas.width = 1100;
+      canvas.height = 850;
+      const ctx = canvas.getContext("2d");
 
+      for (let idx = 0; idx < pages.length; idx++) {
+        if (idx > 0) pdf.addPage([1100, 850], "landscape");
+        const svgMarkup = renderWorksheetSVG(pages[idx], themeObj, themeObj.name, idx + 1);
+        const svgBlob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(svgBlob);
+
+        await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            ctx.clearRect(0, 0, 1100, 850);
+            ctx.drawImage(img, 0, 0, 1100, 850);
+            URL.revokeObjectURL(url);
+            resolve();
+          };
+          img.onerror = () => { URL.revokeObjectURL(url); resolve(); };
+          img.src = url;
+        });
+
+        const imgData = canvas.toDataURL("image/jpeg", 0.92);
+        pdf.addImage(imgData, "JPEG", 0, 0, 1100, 850);
+      }
+
+      if (btn) btn.textContent = "⏳ Converting in Canva...";
       const pdfBase64 = pdf.output("datauristring").split(",")[1];
 
       const res = await fetch(`${WORKER_URL}/canva/import`, {
@@ -595,7 +615,7 @@
       if (editUrl) {
         window.open(editUrl, "_blank");
       } else {
-        alert("Sent to Canva! Check your Canva Projects folder to open and edit your design.");
+        alert("Import finished! Open Canva → Projects to edit your newly imported 15-page book.");
       }
     } catch (err) {
       alert("Canva import error: " + err.message);
