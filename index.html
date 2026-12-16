@@ -542,7 +542,7 @@
     if (!currentBook) return;
 
     const btn = evt?.target;
-    if (btn) { btn.disabled = true; btn.textContent = "⏳ Building Editable Vector PDF..."; }
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ Building 15 Unique Canva Pages..."; }
 
     try {
       if (!window.jspdf) {
@@ -556,7 +556,7 @@
       }
 
       const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: "landscape", unit: "pt", format: [792, 612] });
+      const pdf = new jsPDF({ orientation: "landscape", unit: "pt", format: new Array(792, 612) });
       const themeObj = getThemeConfig(currentBook.theme);
       const pages = Array.isArray(currentBook.pages_json) && currentBook.pages_json.length
         ? currentBook.pages_json
@@ -565,34 +565,34 @@
       const hexToRgb = (hex) => {
         const clean = (hex || "#38bdf8").replace("#", "");
         const num = parseInt(clean.length === 3 ? clean.replace(/(.)/g, "$1$1") : clean, 16);
-        return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+        return new Array((num >> 16) & 255, (num >> 8) & 255, num & 255);
       };
 
-      const [skyR, skyG, skyB] = hexToRgb(themeObj.skyTop);
-      const [gndR, gndG, gndB] = hexToRgb(themeObj.groundTop);
-      const [ttlR, ttlG, ttlB] = hexToRgb(themeObj.titleMain);
+      const skyRgb = hexToRgb(themeObj.skyTop);
+      const gndRgb = hexToRgb(themeObj.groundTop);
+      const ttlRgb = hexToRgb(themeObj.titleMain);
 
       pages.forEach((p, idx) => {
-        if (idx > 0) pdf.addPage([792, 612], "landscape");
+        if (idx > 0) pdf.addPage(new Array(792, 612), "landscape");
 
-        pdf.setFillColor(skyR, skyG, skyB);
+        // Sky, Ground & Cloud Title Banner
+        pdf.setFillColor(skyRgb[0], skyRgb[1], skyRgb[2]);
         pdf.rect(0, 0, 792, 612, "F");
-
-        pdf.setFillColor(gndR, gndG, gndB);
+        pdf.setFillColor(gndRgb[0], gndRgb[1], gndRgb[2]);
         pdf.rect(0, 545, 792, 67, "F");
 
         pdf.setFillColor(255, 255, 255);
         pdf.roundedRect(180, 18, 432, 95, 42, 42, "F");
-
         pdf.setFont("helvetica", "bold");
         pdf.setFontSize(22);
         pdf.setTextColor(37, 99, 235);
         pdf.text("My Busy Book", 396, 52, { align: "center" });
 
         pdf.setFontSize(28);
-        pdf.setTextColor(ttlR, ttlG, ttlB);
+        pdf.setTextColor(ttlRgb[0], ttlRgb[1], ttlRgb[2]);
         pdf.text(String(p.title || "Activity Page"), 396, 88, { align: "center" });
 
+        // Theme Pill & Page Counter
         pdf.setFillColor(255, 255, 255);
         pdf.roundedRect(24, 24, 136, 28, 12, 12, "F");
         pdf.setFontSize(11);
@@ -600,28 +600,399 @@
         pdf.text(themeObj.name, 92, 42, { align: "center" });
 
         pdf.roundedRect(676, 24, 92, 28, 12, 12, "F");
-        pdf.text(`Page ${idx + 1} / 15`, 722, 42, { align: "center" });
+        pdf.text("Page " + (idx + 1) + " / 15", 722, 42, { align: "center" });
 
+        // Main White Board
         pdf.setFillColor(255, 255, 255);
         pdf.roundedRect(48, 130, 696, 415, 20, 20, "F");
 
-        pdf.setFontSize(14);
-        pdf.setTextColor(29, 78, 216);
-        pdf.text(`Activity: ${p.title || "Interactive Worksheet"} — Circle, Trace & Match!`, 396, 160, { align: "center" });
+        // Movable Vector Teddy Bear (Bottom Left)
+        pdf.setFillColor(180, 83, 9);
+        pdf.circle(36, 518, 10, "F");
+        pdf.circle(72, 518, 10, "F");
+        pdf.circle(54, 536, 24, "F");
+        pdf.ellipse(54, 576, 22, 26, "F");
+        pdf.setFillColor(253, 230, 138);
+        pdf.ellipse(54, 542, 11, 8, "F");
+        pdf.ellipse(54, 578, 13, 16, "F");
+        pdf.setFillColor(30, 41, 59);
+        pdf.circle(46, 532, 2.8, "F");
+        pdf.circle(62, 532, 2.8, "F");
 
-        for (let r = 0; r < 4; r++) {
-          const y = 185 + r * 84;
+        // Movable Vector Elephant (Bottom Right)
+        pdf.setFillColor(147, 197, 253);
+        pdf.ellipse(714, 536, 13, 18, "F");
+        pdf.ellipse(762, 536, 13, 18, "F");
+        pdf.circle(738, 536, 23, "F");
+        pdf.ellipse(738, 576, 21, 25, "F");
+        pdf.setFillColor(30, 41, 59);
+        pdf.circle(730, 532, 2.8, "F");
+        pdf.circle(746, 532, 2.8, "F");
+
+        // PAGE 1: COVER
+        if (p.type === "cover") {
+          pdf.setFontSize(22);
+          pdf.setTextColor(37, 99, 235);
+          pdf.text(themeObj.name + " • 15-Page Printable Activity Binder", 396, 185, { align: "center" });
+          const bR = new Array(250, 239, 56, 34);
+          const bG = new Array(204, 68, 189, 197);
+          const bB = new Array(21, 68, 248, 94);
+          for (let bi = 0; bi < 4; bi++) {
+            pdf.setFillColor(bR[bi], bG[bi], bB[bi]);
+            pdf.circle(246 + bi * 100, 250, 28, "F");
+          }
           pdf.setFillColor(248, 250, 252);
-          pdf.roundedRect(72, y, 648, 70, 12, 12, "F");
-
-          pdf.setFontSize(13);
+          pdf.roundedRect(146, 320, 500, 95, 16, 16, "F");
+          pdf.setFontSize(18);
           pdf.setTextColor(30, 41, 59);
-          pdf.text(`${r + 1}. ${p.title || "Item"} Row ${r + 1}`, 92, y + 40);
+          pdf.text("This Busy Book Belongs To:", 396, 355, { align: "center" });
+          pdf.text("________________________________________", 396, 392, { align: "center" });
+          pdf.setFontSize(14);
+          pdf.setTextColor(100, 116, 139);
+          pdf.text("Trace • Count • Match Shapes • Sort Colors • Solve Mazes", 396, 465, { align: "center" });
+        }
 
-          pdf.setFillColor(59 + r * 40, 130, 246 - r * 35);
-          pdf.circle(380, y + 35, 20, "F");
-          pdf.roundedRect(460, y + 15, 40, 40, 6, 6, "F");
-          pdf.triangle(580, y + 15, 558, y + 55, 602, y + 55, "F");
+        // PAGE 2: MORE OR LESS?
+        else if (p.type === "more_or_less") {
+          pdf.setFontSize(13);
+          pdf.setTextColor(29, 78, 216);
+          pdf.text("Look at the pictures. Circle the group that has MORE or LESS.", 396, 155, { align: "center" });
+          const leftC = new Array(4, 5, 3, 6, 2);
+          const rightC = new Array(2, 3, 5, 4, 5);
+          for (let r = 0; r < 5; r++) {
+            const y = 172 + r * 70;
+            pdf.setFillColor(248, 250, 252);
+            pdf.roundedRect(70, y, 652, 58, 10, 10, "F");
+            pdf.setFontSize(11);
+            pdf.setTextColor(30, 58, 138);
+            pdf.text((r + 1) + ". " + (r % 2 === 0 ? "Which has more?" : "Which has less?"), 86, y + 33);
+            pdf.setDrawColor(59, 130, 246);
+            pdf.circle(415, y + 29, 16, "S");
+            pdf.setFillColor(239, 68, 68);
+            for (let c = 0; c < leftC[r]; c++) pdf.circle(235 + c * 26, y + 29, 9, "F");
+            pdf.setFillColor(34, 197, 94);
+            for (let c = 0; c < rightC[r]; c++) pdf.circle(465 + c * 28, y + 29, 9, "F");
+          }
+        }
+                // PAGE 3: TRACE THE OBJECTS
+        else if (p.type === "trace_objects") {
+          pdf.setFontSize(13);
+          pdf.setTextColor(29, 78, 216);
+          pdf.text("Trace the shapes across each row.", 396, 155, { align: "center" });
+          const names = new Array("Heart", "Star", "Flower", "Triangle", "Oval");
+          names.forEach((nm, r) => {
+            const y = 172 + r * 70;
+            pdf.setFillColor(248, 250, 252);
+            pdf.roundedRect(70, y, 652, 58, 10, 10, "F");
+            pdf.setFontSize(12);
+            pdf.setTextColor(30, 41, 59);
+            pdf.text(nm, 90, y + 33);
+            pdf.setDrawColor(100, 116, 139);
+            for (let c = 0; c < 5; c++) {
+              const cx = 210 + c * 105;
+              if (r === 3) pdf.triangle(cx, y + 12, cx - 18, y + 46, cx + 18, y + 46, "S");
+              else if (r === 4) pdf.ellipse(cx, y + 29, 22, 14, "S");
+              else pdf.circle(cx, y + 29, 17, "S");
+            }
+          });
+        }
+
+        // PAGE 4: NUMBER ORDER
+        else if (p.type === "number_order") {
+          pdf.setFontSize(13);
+          pdf.setTextColor(29, 78, 216);
+          pdf.text("Write the missing numbers in the empty circles.", 396, 155, { align: "center" });
+          const seqs = new Array(
+            new Array(1, 2, 3, "", 5, 6, "", 8, 9, 10),
+            new Array(10, "", 8, 7, 6, "", 4, 3, 2, 1),
+            new Array(1, 2, "", 4, 5, "", 7, 8, 9, 10),
+            new Array(2, 3, 4, 5, "", 7, 8, 9, 10, 11),
+            new Array(5, 6, "", 8, 9, 10, "", 12, 13, 14)
+          );
+          seqs.forEach((row, r) => {
+            const y = 172 + r * 70;
+            pdf.setFillColor(248, 250, 252);
+            pdf.roundedRect(70, y, 652, 58, 10, 10, "F");
+            row.forEach((val, ci) => {
+              const cx = 115 + ci * 62;
+              if (val === "") {
+                pdf.setDrawColor(56, 189, 248);
+                pdf.circle(cx, y + 29, 18, "S");
+              } else {
+                pdf.setFontSize(18);
+                pdf.setTextColor(37, 99, 235);
+                pdf.text(String(val), cx, y + 35, { align: "center" });
+              }
+            });
+          });
+        }
+
+        // PAGE 5: SHAPES AND NAMES
+        else if (p.type === "shapes_and_names") {
+          pdf.setFontSize(13);
+          pdf.setTextColor(29, 78, 216);
+          pdf.text("Point and read each shape's name aloud!", 396, 155, { align: "center" });
+          const shapeNames = new Array("Circle", "Square", "Triangle", "Rectangle", "Oval", "Star", "Heart", "Diamond", "Hexagon", "Pentagon");
+          const sR = new Array(239, 37, 250, 34, 147, 236, 239, 168, 6, 59);
+          const sG = new Array(68, 99, 204, 197, 51, 72, 68, 85, 182, 130);
+          const sB = new Array(68, 235, 21, 94, 234, 153, 68, 247, 212, 246);
+          for (let i = 0; i < 10; i++) {
+            const col = i % 5;
+            const row = Math.floor(i / 5);
+            const bx = 74 + col * 130;
+            const by = 175 + row * 172;
+            pdf.setDrawColor(sR[i], sG[i], sB[i]);
+            pdf.roundedRect(bx, by, 118, 155, 12, 12, "S");
+            pdf.setFillColor(sR[i], sG[i], sB[i]);
+            if (i === 1) pdf.roundedRect(bx + 35, by + 30, 48, 48, 6, 6, "F");
+            else if (i === 2) pdf.triangle(bx + 59, by + 26, bx + 33, by + 78, bx + 85, by + 78, "F");
+            else if (i === 3) pdf.roundedRect(bx + 25, by + 36, 68, 40, 6, 6, "F");
+            else if (i === 4) pdf.ellipse(bx + 59, by + 56, 32, 20, "F");
+            else pdf.circle(bx + 59, by + 54, 25, "F");
+            pdf.setFontSize(14);
+            pdf.setTextColor(30, 58, 138);
+            pdf.text(shapeNames[i], bx + 59, by + 132, { align: "center" });
+          }
+        }
+
+        // PAGE 6: MATCH THE SHAPE TO COLOR!
+        else if (p.type === "match_shape_color") {
+          pdf.setFontSize(13);
+          pdf.setTextColor(29, 78, 216);
+          pdf.text("Draw a line from each shape on the left to its matching color on the right!", 396, 155, { align: "center" });
+          const mR = new Array(239, 37, 250, 34, 249);
+          const mG = new Array(68, 99, 204, 197, 115);
+          const mB = new Array(68, 235, 21, 94, 22);
+          const rightOrder = new Array(2, 3, 4, 0, 1);
+          for (let i = 0; i < 5; i++) {
+            const y = 174 + i * 70;
+            pdf.setFillColor(mR[i], mG[i], mB[i]);
+            pdf.circle(165, y + 28, 20, "F");
+            pdf.setFillColor(59, 130, 246);
+            pdf.circle(235, y + 28, 5, "F");
+            pdf.circle(555, y + 28, 5, "F");
+            const ri = rightOrder[i];
+            pdf.setFillColor(mR[ri], mG[ri], mB[ri]);
+            pdf.roundedRect(605, y + 8, 40, 40, 8, 8, "F");
+          }
+        }
+        // PAGE 7: COLOR THE SHAPES
+        else if (p.type === "color_the_shapes") {
+          pdf.setFontSize(13);
+          pdf.setTextColor(29, 78, 216);
+          pdf.text("Use the color key at the top to color each shape below!", 396, 155, { align: "center" });
+          const keys = new Array("Circle = Red", "Square = Blue", "Star = Yellow", "Triangle = Green", "Diamond = Purple", "Rect = Orange");
+          const kR = new Array(239, 37, 250, 34, 147, 249);
+          const kG = new Array(68, 99, 204, 197, 51, 115);
+          const kB = new Array(68, 235, 21, 94, 234, 22);
+          for (let k = 0; k < 6; k++) {
+            const kx = 68 + k * 110;
+            pdf.setFillColor(248, 250, 252);
+            pdf.roundedRect(kx, 168, 102, 56, 8, 8, "F");
+            pdf.setFillColor(kR[k], kG[k], kB[k]);
+            pdf.circle(kx + 51, 186, 11, "F");
+            pdf.setFontSize(9);
+            pdf.setTextColor(30, 41, 59);
+            pdf.text(keys[k], kx + 51, 213, { align: "center" });
+          }
+
+          const outNames = new Array("Circle", "Square", "Star", "Triangle", "Diamond", "Rectangle", "Circle", "Triangle", "Square", "Star");
+          pdf.setDrawColor(30, 41, 59);
+          for (let i = 0; i < 10; i++) {
+            const col = i % 5;
+            const row = Math.floor(i / 5);
+            const cx = 135 + col * 130;
+            const cy = 285 + row * 135;
+            if (outNames[i] === "Square") pdf.roundedRect(cx - 24, cy - 24, 48, 48, 6, 6, "S");
+            else if (outNames[i] === "Triangle") pdf.triangle(cx, cy - 26, cx - 26, cy + 22, cx + 26, cy + 22, "S");
+            else if (outNames[i] === "Rectangle") pdf.roundedRect(cx - 32, cy - 18, 64, 36, 6, 6, "S");
+            else pdf.circle(cx, cy, 24, "S");
+            pdf.setFontSize(12);
+            pdf.text(outNames[i], cx, cy + 44, { align: "center" });
+          }
+        }
+
+        // PAGE 8: SHAPE SHADOW MATCH
+        else if (p.type === "shape_shadow_match") {
+          pdf.setFontSize(13);
+          pdf.setTextColor(29, 78, 216);
+          pdf.text("Draw a line to match each colorful shape to its dark shadow.", 396, 155, { align: "center" });
+          const shR = new Array(239, 37, 168, 34, 249);
+          const shG = new Array(68, 99, 85, 197, 115);
+          const shB = new Array(68, 235, 247, 94, 22);
+          for (let i = 0; i < 5; i++) {
+            const y = 174 + i * 70;
+            pdf.setFillColor(shR[i], shG[i], shB[i]);
+            if (i === 1) pdf.roundedRect(145, y + 8, 40, 40, 6, 6, "F");
+            else if (i === 2) pdf.triangle(165, y + 6, 143, y + 48, 187, y + 48, "F");
+            else pdf.circle(165, y + 28, 20, "F");
+
+            pdf.setFillColor(100, 116, 139);
+            pdf.circle(235, y + 28, 5, "F");
+            pdf.circle(555, y + 28, 5, "F");
+
+            pdf.setFillColor(30, 41, 59);
+            if (i === 0) pdf.triangle(625, y + 6, 603, y + 48, 647, y + 48, "F");
+            else if (i === 4) pdf.roundedRect(605, y + 8, 40, 40, 6, 6, "F");
+            else pdf.circle(625, y + 28, 20, "F");
+          }
+        }
+
+        // PAGE 9: ALPHABET TRACING A-D
+        else if (p.type === "alphabet_tracing") {
+          pdf.setFontSize(13);
+          pdf.setTextColor(29, 78, 216);
+          pdf.text("Say each letter sound and trace the uppercase & lowercase letters!", 396, 155, { align: "center" });
+          const chars = new Array("A a - Apple", "B b - Bear", "C c - Caterpillar", "D d - Dinosaur");
+          chars.forEach((lbl, i) => {
+            const y = 175 + i * 88;
+            pdf.setFillColor(248, 250, 252);
+            pdf.roundedRect(72, y, 648, 74, 12, 12, "F");
+            pdf.setFontSize(18);
+            pdf.setTextColor(37, 99, 235);
+            pdf.text(lbl, 95, y + 44);
+            pdf.setFontSize(26);
+            pdf.setTextColor(148, 163, 184);
+            pdf.text(lbl.slice(0, 3) + "     " + lbl.slice(0, 3) + "     " + lbl.slice(0, 3), 360, y + 46);
+          });
+        }
+
+        // PAGE 10: COUNTING 1-5
+        else if (p.type === "counting_1_to_5") {
+          pdf.setFontSize(13);
+          pdf.setTextColor(29, 78, 216);
+          pdf.text("Count the circles in each row and circle the matching number!", 396, 155, { align: "center" });
+          const choices = new Array(
+            new Array(1, 2, 3),
+            new Array(4, 2, 5),
+            new Array(1, 3, 4),
+            new Array(2, 5, 4),
+            new Array(5, 3, 2)
+          );
+          for (let r = 0; r < 5; r++) {
+            const y = 172 + r * 70;
+            pdf.setFillColor(248, 250, 252);
+            pdf.roundedRect(72, y, 648, 58, 10, 10, "F");
+            pdf.setFillColor(245, 158, 11);
+            for (let c = 0; c <= r; c++) pdf.circle(120 + c * 46, y + 29, 14, "F");
+            choices[r].forEach((num, ni) => {
+              const cx = 510 + ni * 68;
+              pdf.setDrawColor(59, 130, 246);
+              pdf.circle(cx, y + 29, 19, "S");
+              pdf.setFontSize(16);
+              pdf.setTextColor(30, 58, 138);
+              pdf.text(String(num), cx, y + 35, { align: "center" });
+            });
+          }
+        }
+        
+                // PAGE 11: BIG VS. SMALL
+        else if (p.type === "big_vs_small") {
+          pdf.setFontSize(13);
+          pdf.setTextColor(29, 78, 216);
+          pdf.text("Compare the two sizes in each row and circle the right one!", 396, 155, { align: "center" });
+          const prompts = new Array("Circle the BIG one", "Circle the SMALL one", "Circle the BIG one", "Circle the SMALL one");
+          prompts.forEach((pr, i) => {
+            const y = 175 + i * 88;
+            pdf.setFillColor(248, 250, 252);
+            pdf.roundedRect(72, y, 648, 74, 12, 12, "F");
+            pdf.setFontSize(14);
+            pdf.setTextColor(146, 64, 14);
+            pdf.text(pr, 96, y + 43);
+            pdf.setFillColor(236, 72, 153);
+            pdf.circle(390, y + 37, i % 2 === 0 ? 28 : 13, "F");
+            pdf.circle(570, y + 37, i % 2 === 0 ? 13 : 28, "F");
+          });
+        }
+
+        // PAGE 12: FINISH THE PATTERN
+        else if (p.type === "ab_patterns") {
+          pdf.setFontSize(13);
+          pdf.setTextColor(29, 78, 216);
+          pdf.text("Look at the AB pattern. Draw the shape that comes next!", 396, 155, { align: "center" });
+          for (let r = 0; r < 4; r++) {
+            const y = 175 + r * 88;
+            pdf.setFillColor(248, 250, 252);
+            pdf.roundedRect(72, y, 648, 74, 12, 12, "F");
+            for (let s = 0; s < 5; s++) {
+              const cx = 135 + s * 96;
+              if (s % 2 === 0) {
+                pdf.setFillColor(239, 68, 68);
+                pdf.circle(cx, y + 37, 20, "F");
+              } else {
+                pdf.setFillColor(37, 99, 235);
+                pdf.roundedRect(cx - 19, y + 18, 38, 38, 6, 6, "F");
+              }
+            }
+            pdf.setDrawColor(59, 130, 246);
+            pdf.roundedRect(615, y + 14, 52, 46, 8, 8, "S");
+            pdf.setFontSize(20);
+            pdf.setTextColor(148, 163, 184);
+            pdf.text("?", 641, y + 44, { align: "center" });
+          }
+        }
+
+        // PAGE 13: MAZE ADVENTURE
+        else if (p.type === "maze_adventure") {
+          pdf.setFontSize(13);
+          pdf.setTextColor(29, 78, 216);
+          pdf.text("Trace the path to help Teddy reach Elephant!", 396, 155, { align: "center" });
+          pdf.setDrawColor(34, 197, 94);
+          pdf.roundedRect(84, 172, 624, 345, 16, 16, "S");
+          pdf.setFillColor(187, 247, 208);
+          pdf.rect(130, 210, 260, 32, "F");
+          pdf.rect(358, 210, 32, 120, "F");
+          pdf.rect(180, 298, 210, 32, "F");
+          pdf.rect(180, 298, 32, 130, "F");
+          pdf.rect(180, 396, 330, 32, "F");
+          pdf.rect(478, 240, 32, 188, "F");
+          pdf.rect(478, 240, 175, 32, "F");
+          pdf.rect(621, 240, 32, 220, "F");
+        }
+
+        // PAGE 14: CUT & PASTE SHAPES
+        else if (p.type === "cut_and_paste") {
+          pdf.setFontSize(13);
+          pdf.setTextColor(29, 78, 216);
+          pdf.text("Cut out the shapes at the bottom and paste them into their matching boxes!", 396, 155, { align: "center" });
+          const labels = new Array("Circle", "Square", "Triangle", "Star");
+          labels.forEach((lbl, i) => {
+            const x = 104 + i * 154;
+            pdf.setDrawColor(100, 116, 139);
+            pdf.roundedRect(x, 178, 126, 140, 12, 12, "S");
+            pdf.setFontSize(14);
+            pdf.setTextColor(51, 65, 85);
+            pdf.text(lbl, x + 63, 304, { align: "center" });
+
+            pdf.setDrawColor(239, 68, 68);
+            pdf.roundedRect(x, 355, 126, 140, 12, 12, "S");
+            pdf.setFillColor(239 - i * 45, 68 + i * 45, 68 + i * 50);
+            if (i === 1) pdf.roundedRect(x + 38, 400, 50, 50, 6, 6, "F");
+            else if (i === 2) pdf.triangle(x + 63, 395, x + 35, 452, x + 91, 452, "F");
+            else pdf.circle(x + 63, 425, 26, "F");
+          });
+        }
+
+        // PAGE 15: AWARD CERTIFICATE
+        else {
+          pdf.setFillColor(254, 252, 232);
+          pdf.roundedRect(86, 165, 620, 355, 18, 18, "F");
+          pdf.setFontSize(28);
+          pdf.setTextColor(217, 119, 6);
+          pdf.text("Super Star Certificate!", 396, 230, { align: "center" });
+          pdf.setFontSize(15);
+          pdf.setTextColor(71, 85, 105);
+          pdf.text("This certificate is proudly awarded to", 396, 275, { align: "center" });
+          pdf.setFontSize(18);
+          pdf.setTextColor(30, 41, 59);
+          pdf.text("____________________________________________", 396, 335, { align: "center" });
+          pdf.setFontSize(14);
+          pdf.text("For completing all 15 pages of the " + themeObj.name + " Busy Book!", 396, 385, { align: "center" });
+          pdf.setFontSize(14);
+          pdf.setTextColor(37, 99, 235);
+          pdf.text("Date: ______________", 230, 460, { align: "center" });
+          pdf.setTextColor(22, 163, 74);
+          pdf.text("Signed: Teddy & Elephant", 560, 460, { align: "center" });
         }
       });
 
