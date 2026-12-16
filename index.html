@@ -1193,9 +1193,104 @@ function buildLocal10PageStorybook(themeObj, editionNumber) {
       <ellipse cx="400" cy="178" rx="168" ry="35" transform="rotate(-14 400 178)" fill="none" stroke="#FDE047" stroke-width="12"/>
       <ellipse cx="400" cy="178" rx="168" ry="35" transform="rotate(-14 400 178)" fill="none" stroke="#1E293B" stroke-width="3"/>
       <circle cx="205" cy="110" r="16" fill="#38BDF8" stroke="#1E293B" stroke-width="3"/>
-      <circle cx="615" cy="125" r="20" fill="#A78BFA" stroke="#1E293B" stroke-width="3"/>
+            <circle cx="615" cy="125" r="20" fill="#A78BFA" stroke="#1E293B" stroke-width="3"/>
+    `,
+    stars: `
+      ${starfield}
+      <path d="M120 85 L270 125 L135 105 Z" fill="#FDE047" opacity="0.45"/>
+      <polygon points="275,125 262,129 266,142 255,133 243,140 249,127 239,118 252,119 258,107 262,120" fill="#FACC15" stroke="#1E293B" stroke-width="2"/>
+      <path d="M260 185 L490 145 L280 210 Z" fill="#38BDF8" opacity="0.45"/>
+      <polygon points="500,142 485,148 490,164 477,153 463,161 470,146 458,135 474,136 481,121 486,137" fill="#FEF08A" stroke="#1E293B" stroke-width="2"/>
+      <ellipse cx="220" cy="285" rx="55" ry="22" fill="#475569" stroke="#1E293B" stroke-width="3"/>
+      <ellipse cx="580" cy="275" rx="65" ry="26" fill="#64748B" stroke="#1E293B" stroke-width="3"/>
+    `,
+    moon: `
+      ${starfield}
+      <g transform="translate(630, 85)">
+        <circle cx="0" cy="0" r="36" fill="#2563EB" stroke="#1E293B" stroke-width="3"/>
+        <path d="M-16 -14 Q-4 -22 10 -10 Q4 4 -12 8 Z" fill="#22C55E"/>
+        <path d="M8 8 Q20 5 24 18 Q10 26 2 16 Z" fill="#22C55E"/>
+      </g>
+      <path d="M0 240 Q400 180 800 240 L800 360 L0 360 Z" fill="#CBD5E1" stroke="#1E293B" stroke-width="4"/>
+      <ellipse cx="220" cy="265" rx="45" ry="13" fill="#94A3B8"/>
+      <ellipse cx="560" cy="270" rx="52" ry="15" fill="#94A3B8"/>
+      <ellipse cx="400" cy="300" rx="36" ry="11" fill="#94A3B8"/>
+      <polygon points="355,225 445,225 460,255 340,255" fill="#F43F5E" stroke="#1E293B" stroke-width="3"/>
+    `,
+    alien: `
+      ${starfield}
+      <circle cx="630" cy="85" r="30" fill="#2DD4BF" stroke="#1E293B" stroke-width="3"/>
+      <path d="M0 245 Q400 195 800 245 L800 360 L0 360 Z" fill="#10B981" stroke="#1E293B" stroke-width="4"/>
+      <polygon points="150,245 168,185 186,245" fill="#F472B6" stroke="#1E293B" stroke-width="3"/>
+      <polygon points="615,245 633,180 650,245" fill="#38BDF8" stroke="#1E293B" stroke-width="3"/>
+      <g transform="translate(400, 195)">
+        <line x1="-14" y1="-30" x2="-22" y2="-50" stroke="#A3E635" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="-22" cy="-52" r="6" fill="#FACC15" stroke="#1E293B" stroke-width="2"/>
+        <line x1="14" y1="-30" x2="22" y2="-50" stroke="#A3E635" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="22" cy="-52" r="6" fill="#FACC15" stroke="#1E293B" stroke-width="2"/>
+        <ellipse cx="0" cy="0" rx="38" ry="34" fill="#84CC16" stroke="#1E293B" stroke-width="3"/>
+        <circle cx="-13" cy="-6" r="9" fill="#FFF" stroke="#1E293B" stroke-width="2"/>
+        <circle cx="-13" cy="-6" r="4" fill="#0F172A"/>
+        <circle cx="13" cy="-6" r="9" fill="#FFF" stroke="#1E293B" stroke-width="2"/>
+        <circle cx="13" cy="-6" r="4" fill="#0F172A"/>
+                <path d="M-12 14 Q0 24 12 14" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    `,
+    river: `
+      ${starfield}
+      <path d="M0 220 Q400 185 800 220 L800 360 L0 360 Z" fill="#1E1B4B" stroke="#1E293B" stroke-width="4"/>
+      <!-- Glowing Stardust River -->
+      <path d="M0 270 Q220 230 420 265 T800 250 L800 360 L0 360 Z" fill="#38BDF8" stroke="#1E293B" stroke-width="4"/>
+      <path d="M40 295 Q240 265 440 295 T780 285" fill="none" stroke="#BAE6FD" stroke-width="5" stroke-linecap="round" opacity="0.75"/>
+      <!-- Stepping Meteor Stones -->
+      <ellipse cx="210" cy="275" rx="42" ry="16" fill="#94A3B8" stroke="#1E293B" stroke-width="3"/>
+      <ellipse cx="385" cy="288" rx="46" ry="17" fill="#CBD5E1" stroke="#1E293B" stroke-width="3"/>
+      <ellipse cx="565" cy="272" rx="42" ry="16" fill="#94A3B8" stroke="#1E293B" stroke-width="3"/>
+      <!-- Colorful Star-Fish -->
+      <polygon points="130,315 135,326 147,326 138,333 141,345 130,338 119,345 122,333 113,326 125,326" fill="#FACC15" stroke="#1E293B" stroke-width="2"/>
+      <polygon points="670,310 675,321 687,321 678,328 681,340 670,333 659,340 662,328 653,321 665,321" fill="#F472B6" stroke="#1E293B" stroke-width="2"/>
+    `,
+    volcano: `
+      <defs>
+        <linearGradient id="galaxySunset" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#311042"/>
+          <stop offset="55%" stop-color="#BE185D"/>
+          <stop offset="100%" stop-color="#F97316"/>
+        </linearGradient>
+      </defs>
+      <rect width="800" height="360" fill="url(#galaxySunset)"/>
+      <circle cx="140" cy="65" r="2.5" fill="#FFF"/>
+      <circle cx="660" cy="55" r="3" fill="#FEF08A"/>
+      <!-- Setting Golden Sun -->
+      <circle cx="400" cy="195" r="68" fill="#FDE047" opacity="0.9"/>
+      <!-- Alien Horizon & Crater Peaks -->
+      <path d="M0 245 Q400 205 800 245 L800 360 L0 360 Z" fill="#4C1D95" stroke="#1E293B" stroke-width="4"/>
+      <polygon points="110,245 190,145 270,245" fill="#6D28D9" stroke="#1E293B" stroke-width="4"/>
+      <polygon points="530,245 615,135 700,245" fill="#6D28D9" stroke="#1E293B" stroke-width="4"/>
+      <!-- Parked Rocket Ready for Takeoff -->
+      <g transform="translate(400, 190)">
+        <polygon points="-26,35 -44,62 -20,52" fill="#EF4444" stroke="#1E293B" stroke-width="3"/>
+        <polygon points="26,35 44,62 20,52" fill="#EF4444" stroke="#1E293B" stroke-width="3"/>
+        <path d="M-26 48 Q-30 -25 0 -62 Q30 -25 26 48 Z" fill="#F8FAFC" stroke="#1E293B" stroke-width="4"/>
+        <path d="M-16 -36 Q0 -62 16 -36 Z" fill="#EF4444" stroke="#1E293B" stroke-width="3"/>
+        <circle cx="0" cy="-5" r="15" fill="#38BDF8" stroke="#1E293B" stroke-width="3"/>
+      </g>
+    `,
+    ending: `
+      ${starfield}
+      <!-- Glowing Crescent Moon & Clouds -->
+      <path d="M165 65 A45 45 0 1 0 215 125 A36 36 0 1 1 165 65 Z" fill="#FDE047" stroke="#1E293B" stroke-width="3"/>
+      <!-- Cozy Bedroom Window & Blanket Horizon -->
+      <path d="M0 245 Q400 205 800 245 L800 360 L0 360 Z" fill="#312E81" stroke="#1E293B" stroke-width="4"/>
+      <!-- Soft Starry Pillows -->
+      <rect x="210" y="215" width="145" height="65" rx="22" fill="#93C5FD" stroke="#1E293B" stroke-width="4"/>
+      <rect x="445" y="215" width="145" height="65" rx="22" fill="#F9A8D4" stroke="#1E293B" stroke-width="4"/>
+      <!-- Cozy Quilt Top Border -->
+      <path d="M160 265 Q400 245 640 265 L660 360 L140 360 Z" fill="#6366F1" stroke="#1E293B" stroke-width="4"/>
+      <polygon points="400,280 406,294 421,294 409,303 414,317 400,308 386,317 391,303 379,294 394,294" fill="#FDE047" stroke="#1E293B" stroke-width="2"/>
     `
   };
+
 
   return `<svg viewBox="0 0 800 360" width="100%" height="100%" xmlns="http://w3.org">
     ${scenes[sceneKey] || scenes.rocket_launch}
@@ -1304,24 +1399,38 @@ function buildLocal10PageStorybook(themeObj, editionNumber) {
     `;
   }
 
-  function renderGroundProps(theme) {
-    const colors = ["#f472b6", "#facc15", "#60a5fa", "#fb923c"];
-    let props = "";
-    for (let i = 0; i < 6; i++) {
-      const x = 180 + i * 145;
-      const c = colors[i % colors.length];
-      props += `
-        <g transform="translate(${x}, 802)">
-          <circle cx="-8" cy="-6" r="8" fill="${c}"/>
-          <circle cx="8" cy="-6" r="8" fill="${c}"/>
-          <circle cx="-8" cy="6" r="8" fill="${c}"/>
-          <circle cx="8" cy="6" r="8" fill="${c}"/>
-          <circle cx="0" cy="0" r="7" fill="#fef08a"/>
-        </g>
-      `;
-    }
-    return props;
+ function renderGroundProps(theme) {
+  if (theme.id === "space") {
+    return `
+      <!-- Moon Craters on Lunar Ridge -->
+      <ellipse cx="260" cy="798" rx="34" ry="11" fill="#0F172A" opacity="0.6" stroke="#475569" stroke-width="2"/>
+      <ellipse cx="430" cy="812" rx="44" ry="13" fill="#0F172A" opacity="0.6" stroke="#475569" stroke-width="2"/>
+      <ellipse cx="645" cy="795" rx="36" ry="11" fill="#0F172A" opacity="0.6" stroke="#475569" stroke-width="2"/>
+      <ellipse cx="835" cy="810" rx="32" ry="10" fill="#0F172A" opacity="0.6" stroke="#475569" stroke-width="2"/>
+      <!-- Glowing Stardust & Little Stars -->
+      <circle cx="345" cy="785" r="3" fill="#FDE047" opacity="0.9"/>
+      <circle cx="545" cy="788" r="2.5" fill="#38BDF8" opacity="0.9"/>
+      <circle cx="745" cy="782" r="3" fill="#FDE047" opacity="0.9"/>
+      <polygon points="505,776 508,783 515,783 509,787 511,794 505,790 499,794 501,787 495,783 502,783" fill="#FEF08A" opacity="0.85"/>
+    `;
   }
+  const colors = ["#f472b6", "#facc15", "#60a5fa", "#fb923c"];
+  let props = "";
+  for (let i = 0; i < 6; i++) {
+    const x = 180 + i * 145;
+    const c = colors[i % colors.length];
+    props += `
+      <g transform="translate(${x}, 802)">
+        <circle cx="-8" cy="-6" r="8" fill="${c}"/>
+        <circle cx="8" cy="-6" r="8" fill="${c}"/>
+        <circle cx="-8" cy="6" r="8" fill="${c}"/>
+        <circle cx="8" cy="6" r="8" fill="${c}"/>
+        <circle cx="0" cy="0" r="7" fill="#fef08a"/>
+      </g>
+    `;
+  }
+  return props;
+}
 
   function renderTeddyMascot(cx, cy, gear) {
     const helmet = gear === "space"
