@@ -296,47 +296,61 @@ async function downloadAllPagesAsImages(format = "png") {
     const zip = new JSZip();
     const safeTitle = (currentBook.title || "book").replace(/[^a-z0-9_-]/gi, "_").toLowerCase();
     const folder = zip.folder(`${safeTitle}_${ext}`);
-    const sanitizeSvgForCanvas = (rawSvg) => {
-      let clean = rawSvg.replace(/&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)/g, "&amp;");
-      clean = clean.replace(
-        /<foreignObject[^>]*x="([\d.]+)"[^>]*y="([\d.]+)"[^>]*width="([\d.]+)"[^>]*height="([\d.]+)"[^>]*>([\s\S]*?)<\/foreignObject>/gi,
-        (_, x, y, w, h, innerHtml) => {
-          const textOnly = innerHtml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-          const words = textOnly.split(" ");
-          const lines = [];
-          let line = "";
-          for (const word of words) {
-            if ((line + " " + word).trim().length > 34) {
-              if (line) lines.push(line);
-              line = word;
-            } else {
-              line = (line + " " + word).trim();
-            }
+        const serializeValidSvg = (rawSvg) => {
+      const SVG_NS = "http://" + "www.w3.org/2000/svg";
+      const doc = new DOMParser().parseFromString(rawSvg, "text/html");
+      const svgEl = doc.querySelector("svg");
+      if (!svgEl) return rawSvg;
+
+      svgEl.querySelectorAll("foreignObject").forEach((fo) => {
+        const x = Number(fo.getAttribute("x") || 0);
+        const y = Number(fo.getAttribute("y") || 0);
+        const w = Number(fo.getAttribute("width") || 600);
+        const h = Number(fo.getAttribute("height") || 200);
+        const textOnly = (fo.textContent || "").replace(/\s+/g, " ").trim();
+        const words = textOnly.split(" ");
+        const lines = [];
+        let line = "";
+        for (const word of words) {
+          if ((line + " " + word).trim().length > 34) {
+            if (line) lines.push(line);
+            line = word;
+          } else {
+            line = (line + " " + word).trim();
           }
-          if (line) lines.push(line);
-
-          const cx = Number(x) + Number(w) / 2;
-          const lineHeight = 42;
-          const startY = Number(y) + Number(h) / 2 - ((lines.length - 1) * lineHeight) / 2 + 10;
-
-          return lines
-            .map(
-              (ln, idx) =>
-                `<text x="${cx}" y="${startY + idx * lineHeight}" text-anchor="middle" font-family="Fredoka, Arial, sans-serif" font-size="30" font-weight="600" fill="#1e293b">${ln}</text>`
-            )
-            .join("");
         }
-      );
-      return clean;
+        if (line) lines.push(line);
+
+        const cx = x + w / 2;
+        const lineHeight = 42;
+        const startY = y + h / 2 - ((lines.length - 1) * lineHeight) / 2 + 10;
+
+        const g = document.createElementNS(SVG_NS, "g");
+        lines.forEach((ln, idx) => {
+          const t = document.createElementNS(SVG_NS, "text");
+          t.setAttribute("x", String(cx));
+          t.setAttribute("y", String(startY + idx * lineHeight));
+          t.setAttribute("text-anchor", "middle");
+          t.setAttribute("font-family", "Fredoka, Arial, sans-serif");
+          t.setAttribute("font-size", "30");
+          t.setAttribute("font-weight", "600");
+          t.setAttribute("fill", "#1e293b");
+          t.textContent = ln;
+          g.appendChild(t);
+        });
+        fo.replaceWith(g);
+      });
+
+      return new XMLSerializer().serializeToString(svgEl);
     };
 
     for (let i = 0; i < pages.length; i++) {
       if (btn) btn.innerHTML = `⏳ Page ${i + 1} / ${pages.length}...`;
 
       const rawSvgMarkup = renderWorksheetSVG(pages[i], themeObj, themeObj.name, i + 1, pages.length);
-      const svgMarkup = sanitizeSvgForCanvas(rawSvgMarkup);
-      const base64Svg = btoa(unescape(encodeURIComponent(svgMarkup)));
-      const dataUrl = "data:image/svg+xml;base64," + base64Svg;
+      const svgMarkup = serializeValidSvg(rawSvgMarkup);
+      const svgBlob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
+      const dataUrl = URL.createObjectURL(svgBlob);
 
       const imgBlob = await new Promise((resolve, reject) => {
         const img = new Image();
