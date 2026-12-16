@@ -598,56 +598,72 @@ function buildLocal10PageStorybook(themeObj, editionNumber) {
         });
       }
 
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: "landscape", unit: "pt", format: new Array(792, 612) });
-      const themeObj = getThemeConfig(currentBook.theme);
-      const pages = Array.isArray(currentBook.pages_json) && currentBook.pages_json.length
-        ? currentBook.pages_json
-        : buildLocal15PageBook(themeObj, 101).pages_json;
+  const isStorybookExport =
+    currentBook?.book_type === "storybook" ||
+    /story/i.test(currentBook?.title || "") ||
+    (Array.isArray(currentBook?.pages_json) &&
+      currentBook.pages_json.some(p => p?.type === "story_page" || p?.type === "story" || p?.text || p?.scene));
 
-      const hexToRgb = (hex) => {
-        const clean = (hex || "#38bdf8").replace("#", "");
-        const num = parseInt(clean.length === 3 ? clean.replace(/(.)/g, "$1$1") : clean, 16);
-        return new Array((num >> 16) & 255, (num >> 8) & 255, num & 255);
-      };
+  const pageW = isStorybookExport ? 595.28 : 792;
+  const pageH = isStorybookExport ? 841.89 : 612;
+  const centerX = pageW / 2;
 
-      const skyRgb = hexToRgb(themeObj.skyTop);
-      const gndRgb = hexToRgb(themeObj.groundTop);
-      const ttlRgb = hexToRgb(themeObj.titleMain);
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({
+    orientation: isStorybookExport ? "portrait" : "landscape",
+    unit: "pt",
+    format: isStorybookExport ? "a4" : new Array(792, 612)
+  });
+  const themeObj = getThemeConfig(currentBook.theme);
+  const pages = Array.isArray(currentBook.pages_json) && currentBook.pages_json.length
+    ? currentBook.pages_json
+    : buildLocal15PageBook(themeObj, 101).pages_json;
 
-      pages.forEach((p, idx) => {
-        if (idx > 0) pdf.addPage(new Array(792, 612), "landscape");
+  const hexToRgb = (hex) => {
+    const clean = (hex || "#38bdf8").replace("#", "");
+    const num = parseInt(clean.length === 3 ? clean.replace(/(.)/g, "$1$1") : clean, 16);
+    return new Array((num >> 16) & 255, (num >> 8) & 255, num & 255);
+  };
 
-        // Sky, Ground & Cloud Title Banner
-        pdf.setFillColor(skyRgb[0], skyRgb[1], skyRgb[2]);
-        pdf.rect(0, 0, 792, 612, "F");
-        pdf.setFillColor(gndRgb[0], gndRgb[1], gndRgb[2]);
-        pdf.rect(0, 545, 792, 67, "F");
+  const skyRgb = hexToRgb(themeObj.skyTop);
+  const gndRgb = hexToRgb(themeObj.groundTop);
+  const ttlRgb = hexToRgb(themeObj.titleMain);
 
-        pdf.setFillColor(255, 255, 255);
-        pdf.roundedRect(180, 18, 432, 95, 42, 42, "F");
-        pdf.setFont("helvetica", "bold");
-        pdf.setFontSize(22);
-        pdf.setTextColor(37, 99, 235);
-        pdf.text("My Busy Book", 396, 52, { align: "center" });
+  pages.forEach((p, idx) => {
+    if (idx > 0) {
+      pdf.addPage(isStorybookExport ? "a4" : new Array(792, 612), isStorybookExport ? "portrait" : "landscape");
+    }
 
-        pdf.setFontSize(28);
-        pdf.setTextColor(ttlRgb[0], ttlRgb[1], ttlRgb[2]);
-        pdf.text(String(p.title || "Activity Page"), 396, 88, { align: "center" });
+    // Sky, Ground & Cloud Title Banner
+    pdf.setFillColor(skyRgb[0], skyRgb[1], skyRgb[2]);
+    pdf.rect(0, 0, pageW, pageH, "F");
+    pdf.setFillColor(gndRgb[0], gndRgb[1], gndRgb[2]);
+    pdf.rect(0, pageH - 67, pageW, 67, "F");
 
-        // Theme Pill & Page Counter
-        pdf.setFillColor(255, 255, 255);
-        pdf.roundedRect(24, 24, 136, 28, 12, 12, "F");
-        pdf.setFontSize(11);
-        pdf.setTextColor(30, 41, 59);
-        pdf.text(themeObj.name, 92, 42, { align: "center" });
+    pdf.setFillColor(255, 255, 255);
+    pdf.roundedRect(centerX - 216, 18, 432, 95, 42, 42, "F");
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(22);
+    pdf.setTextColor(37, 99, 235);
+    pdf.text(isStorybookExport ? "My Story Book" : "My Busy Book", centerX, 52, { align: "center" });
 
-        pdf.roundedRect(676, 24, 92, 28, 12, 12, "F");
-        pdf.text("Page " + (idx + 1) + " / " + pages.length, 722, 42, { align: "center" });
+    pdf.setFontSize(28);
+    pdf.setTextColor(ttlRgb[0], ttlRgb[1], ttlRgb[2]);
+    pdf.text(String(p.title || "Activity Page"), centerX, 88, { align: "center" });
 
-        // Main White Board
-        pdf.setFillColor(255, 255, 255);
-        pdf.roundedRect(48, 130, 696, 415, 20, 20, "F");
+    // Theme Pill & Page Counter
+    pdf.setFillColor(255, 255, 255);
+    pdf.roundedRect(24, 24, 136, 28, 12, 12, "F");
+    pdf.setFontSize(11);
+    pdf.setTextColor(30, 41, 59);
+    pdf.text(themeObj.name, 92, 42, { align: "center" });
+
+    pdf.roundedRect(pageW - 116, 24, 92, 28, 12, 12, "F");
+    pdf.text("Page " + (idx + 1) + " / " + pages.length, pageW - 70, 42, { align: "center" });
+
+    // Main White Board
+    pdf.setFillColor(255, 255, 255);
+    pdf.roundedRect(isStorybookExport ? 36 : 48, 130, pageW - (isStorybookExport ? 72 : 96), pageH - 197, 20, 20, "F");
 
         // Movable Vector Teddy Bear (Bottom Left)
         pdf.setFillColor(180, 83, 9);
@@ -1297,11 +1313,21 @@ function buildLocal10PageStorybook(themeObj, editionNumber) {
   </svg>`;
 }
   function renderWorksheetSVG(pageData, theme, themeName, pageNum = 1, totalPages = 15) {
-    const type = pageData?.type || "more_or_less";
-    const title = pageData?.title || "Activity Page";
+  const type = pageData?.type || "more_or_less";
+  const title = pageData?.title || "Activity Page";
+  const isStoryPage = type === "story_page" || type === "story" || type === "storybook" || Boolean(pageData?.text || pageData?.scene);
+  const isStorybook =
+    isStoryPage ||
+    pageData?.book_type === "storybook" ||
+    (typeof currentBook !== "undefined" && (currentBook?.book_type === "storybook" || /story/i.test(currentBook?.title || "")));
+
+  if (isStorybook) {
+    const bodyContent = isStoryPage
+      ? `<svg x="77" y="212" width="640" height="430" viewBox="0 0 800 360" preserveAspectRatio="xMidYMid slice">${renderSpaceSceneSvg(pageData?.scene || pageData?.sceneKey)}</svg>${renderActivityBoard(type, pageData, theme, true)}`
+      : `<g transform="translate(47, 175) scale(0.636)">${renderActivityBoard(type, pageData, theme, false)}</g>`;
 
     return `
-      <svg viewBox="0 0 1100 850" xmlns="http://w3.org">
+      <svg viewBox="0 0 794 1123" xmlns="http://w3.org">
         <defs>
           <linearGradient id="sky_${theme.id}_${pageNum}" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="${theme.skyTop}" />
@@ -1316,42 +1342,93 @@ function buildLocal10PageStorybook(themeObj, editionNumber) {
           </filter>
         </defs>
 
-        <rect width="1100" height="850" fill="url(#sky_${theme.id}_${pageNum})" />
-        ${renderThemeScenery(theme)}
+        <rect width="794" height="1123" fill="url(#sky_${theme.id}_${pageNum})" />
+        <g transform="scale(0.7218, 1)">${renderThemeScenery(theme)}</g>
 
         <g filter="url(#softShadow)">
-          <rect x="250" y="24" width="600" height="145" rx="72" fill="${theme.bannerFill}" stroke="${theme.bannerStroke}" stroke-width="6"/>
-          <circle cx="295" cy="52" r="36" fill="${theme.bannerFill}"/>
-          <circle cx="805" cy="52" r="36" fill="${theme.bannerFill}"/>
-          <circle cx="550" cy="28" r="42" fill="${theme.bannerFill}"/>
+          <rect x="137" y="28" width="520" height="135" rx="68" fill="${theme.bannerFill}" stroke="${theme.bannerStroke}" stroke-width="6"/>
+          <circle cx="182" cy="54" r="34" fill="${theme.bannerFill}"/>
+          <circle cx="612" cy="54" r="34" fill="${theme.bannerFill}"/>
+          <circle cx="397" cy="30" r="38" fill="${theme.bannerFill}"/>
         </g>
 
-        <text x="550" y="72" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="38" font-weight="700" fill="#2563eb" stroke="#ffffff" stroke-width="6" paint-order="stroke">${(type === "story_page" || type === "story" || type === "storybook" || pageData?.text || pageData?.scene) ? "My Story Book" : "My Busy Book"}</text>
-        <text x="550" y="128" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="44" font-weight="700" fill="${theme.titleMain}" stroke="#1e293b" stroke-width="4" paint-order="stroke">${escapeXml(title)}</text>
+        <text x="397" y="74" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="34" font-weight="700" fill="#2563eb" stroke="#ffffff" stroke-width="6" paint-order="stroke">${isStoryPage ? "My Story Book" : "My Busy Book"}</text>
+        <text x="397" y="126" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="38" font-weight="700" fill="${theme.titleMain}" stroke="#1e293b" stroke-width="4" paint-order="stroke">${escapeXml(title)}</text>
 
-        <g transform="translate(36, 32)">
-          <rect width="190" height="42" rx="21" fill="rgba(255,255,255,0.92)" stroke="${theme.bannerStroke}" stroke-width="3"/>
-          <text x="95" y="27" text-anchor="middle" font-family="Nunito, sans-serif" font-size="16" font-weight="900" fill="#1e293b">${escapeXml(themeName)}</text>
+        <g transform="translate(26, 28)">
+          <rect width="175" height="38" rx="19" fill="rgba(255,255,255,0.92)" stroke="${theme.bannerStroke}" stroke-width="3"/>
+          <text x="87" y="24" text-anchor="middle" font-family="Nunito, sans-serif" font-size="14" font-weight="900" fill="#1e293b">${escapeXml(themeName)}</text>
         </g>
-        <g transform="translate(935, 32)">
-          <rect width="128" height="42" rx="21" fill="rgba(255,255,255,0.92)" stroke="${theme.bannerStroke}" stroke-width="3"/>
-          <text x="64" y="27" text-anchor="middle" font-family="Nunito, sans-serif" font-size="16" font-weight="900" fill="#1e293b">Page ${pageNum} / ${totalPages}</text>
+        <g transform="translate(650, 28)">
+          <rect width="118" height="38" rx="19" fill="rgba(255,255,255,0.92)" stroke="${theme.bannerStroke}" stroke-width="3"/>
+          <text x="59" y="24" text-anchor="middle" font-family="Nunito, sans-serif" font-size="14" font-weight="900" fill="#1e293b">Page ${pageNum} / ${totalPages}</text>
         </g>
 
-        <rect x="65" y="185" width="970" height="585" rx="28" fill="#ffffff" stroke="${theme.bannerStroke}" stroke-width="5" filter="url(#softShadow)"/>
+        <rect x="47" y="185" width="700" height="825" rx="28" fill="#ffffff" stroke="${theme.bannerStroke}" stroke-width="5" filter="url(#softShadow)"/>
 
-        ${(type === "story_page" || type === "story" || type === "storybook" || pageData?.text || pageData?.scene)
-  ? `<svg x="95" y="205" width="910" height="295" viewBox="0 0 800 360">${renderSpaceSceneSvg(pageData?.scene || pageData?.sceneKey)}</svg>${renderActivityBoard(type, pageData, theme)}`
-  : renderActivityBoard(type, pageData, theme)}
+        ${bodyContent}
 
-        <path d="M0,765 Q275,735 550,765 T1100,765 L1100,850 L0,850 Z" fill="url(#ground_${theme.id}_${pageNum})" />
-        ${renderGroundProps(theme)}
+        <path d="M0,1035 Q198,1005 397,1035 T794,1035 L794,1123 L0,1123 Z" fill="url(#ground_${theme.id}_${pageNum})" />
+        <g transform="translate(0, 273) scale(0.7218, 1)">${renderGroundProps(theme)}</g>
 
-        ${renderTeddyMascot(68, 745, theme.mascotGear)}
-        ${renderElephantMascot(1025, 745, theme.mascotGear)}
+        ${renderTeddyMascot(62, 1015, theme.mascotGear)}
+        ${renderElephantMascot(728, 1015, theme.mascotGear)}
       </svg>
     `;
   }
+
+  return `
+    <svg viewBox="0 0 1100 850" xmlns="http://w3.org">
+      <defs>
+        <linearGradient id="sky_${theme.id}_${pageNum}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${theme.skyTop}" />
+          <stop offset="100%" stop-color="${theme.skyBottom}" />
+        </linearGradient>
+        <linearGradient id="ground_${theme.id}_${pageNum}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${theme.groundTop}" />
+          <stop offset="100%" stop-color="${theme.groundBottom}" />
+        </linearGradient>
+        <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
+          <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.22"/>
+        </filter>
+      </defs>
+
+      <rect width="1100" height="850" fill="url(#sky_${theme.id}_${pageNum})" />
+      ${renderThemeScenery(theme)}
+
+      <g filter="url(#softShadow)">
+        <rect x="250" y="24" width="600" height="145" rx="72" fill="${theme.bannerFill}" stroke="${theme.bannerStroke}" stroke-width="6"/>
+        <circle cx="295" cy="52" r="36" fill="${theme.bannerFill}"/>
+        <circle cx="805" cy="52" r="36" fill="${theme.bannerFill}"/>
+        <circle cx="550" cy="28" r="42" fill="${theme.bannerFill}"/>
+      </g>
+
+      <text x="550" y="72" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="38" font-weight="700" fill="#2563eb" stroke="#ffffff" stroke-width="6" paint-order="stroke">${type === "story_page" ? "My Story Book" : "My Busy Book"}</text>
+      <text x="550" y="128" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="44" font-weight="700" fill="${theme.titleMain}" stroke="#1e293b" stroke-width="4" paint-order="stroke">${escapeXml(title)}</text>
+
+      <g transform="translate(36, 32)">
+        <rect width="190" height="42" rx="21" fill="rgba(255,255,255,0.92)" stroke="${theme.bannerStroke}" stroke-width="3"/>
+        <text x="95" y="27" text-anchor="middle" font-family="Nunito, sans-serif" font-size="16" font-weight="900" fill="#1e293b">${escapeXml(themeName)}</text>
+      </g>
+      <g transform="translate(935, 32)">
+        <rect width="128" height="42" rx="21" fill="rgba(255,255,255,0.92)" stroke="${theme.bannerStroke}" stroke-width="3"/>
+        <text x="64" y="27" text-anchor="middle" font-family="Nunito, sans-serif" font-size="16" font-weight="900" fill="#1e293b">Page ${pageNum} / ${totalPages}</text>
+      </g>
+
+      <rect x="65" y="185" width="970" height="585" rx="28" fill="#ffffff" stroke="${theme.bannerStroke}" stroke-width="5" filter="url(#softShadow)"/>
+
+      ${(type === "story_page" || type === "story" || type === "storybook" || pageData?.text || pageData?.scene)
+        ? `<svg x="95" y="205" width="910" height="295" viewBox="0 0 800 360">${renderSpaceSceneSvg(pageData?.scene || pageData?.sceneKey)}</svg>${renderActivityBoard(type, pageData, theme, false)}`
+        : renderActivityBoard(type, pageData, theme, false)}
+
+      <path d="M0,765 Q275,735 550,765 T1100,765 L1100,850 L0,850 Z" fill="url(#ground_${theme.id}_${pageNum})" />
+      ${renderGroundProps(theme)}
+
+      ${renderTeddyMascot(68, 745, theme.mascotGear)}
+      ${renderElephantMascot(1025, 745, theme.mascotGear)}
+    </svg>
+  `;
+}
 
   function renderThemeScenery(theme) {
     if (theme.id === "space") {
@@ -1478,7 +1555,7 @@ function buildLocal10PageStorybook(themeObj, editionNumber) {
       </g>
     `;
   }
-    function renderActivityBoard(type, pageData, theme) {
+    function renderActivityBoard(type, pageData, theme, isPortrait = false) {
           // 0. ILLUSTRATED CHILD'S STORYBOOK PAGE
     if (type === "story_page" || type === "story" || type === "storybook" || pageData?.text || pageData?.scene) {
       const scene = pageData?.scene || "launch";
@@ -1551,15 +1628,25 @@ function buildLocal10PageStorybook(themeObj, editionNumber) {
           </g>
         `;
       }
+  if (isPortrait) {
+    return `
+      <rect x="77" y="665" width="640" height="315" rx="24" fill="#fffbeb" stroke="#f59e0b" stroke-width="4"/>
+      <foreignObject x="105" y="685" width="584" height="275">
+        <div xmlns="http://w3.org" style="font-family:'Fredoka',sans-serif;font-size:31px;line-height:1.48;color:#1e293b;text-align:center;font-weight:600;display:flex;align-items:center;justify-content:center;height:100%;">
+          ${escapeXml(storyText)}
+        </div>
+      </foreignObject>
+    `;
+  }
 
-      return `
-  <rect x="95" y="520" width="910" height="195" rx="24" fill="#fffbeb" stroke="#f59e0b" stroke-width="4"/>
-        <foreignObject x="125" y="538" width="850" height="160">
-          <div xmlns="http://w3.org" style="font-family:'Fredoka',sans-serif;font-size:27px;line-height:1.42;color:#1e293b;text-align:center;font-weight:600;display:flex;align-items:center;justify-content:center;height:100%;">
-            ${escapeXml(storyText)}
-          </div>
-        </foreignObject>
-      `;
+  return `
+    <rect x="95" y="520" width="910" height="195" rx="24" fill="#fffbeb" stroke="#f59e0b" stroke-width="4"/>
+    <foreignObject x="125" y="538" width="850" height="160">
+      <div xmlns="http://w3.org" style="font-family:'Fredoka',sans-serif;font-size:27px;line-height:1.42;color:#1e293b;text-align:center;font-weight:600;display:flex;align-items:center;justify-content:center;height:100%;">
+        ${escapeXml(storyText)}
+      </div>
+    </foreignObject>
+  `;
     }
 
     // 1. MORE OR LESS?
