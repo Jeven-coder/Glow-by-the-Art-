@@ -297,12 +297,15 @@ async function downloadAllPagesAsImages(format = "png") {
     const safeTitle = (currentBook.title || "book").replace(/[^a-z0-9_-]/gi, "_").toLowerCase();
     const folder = zip.folder(`${safeTitle}_${ext}`);
 
-    for (let i = 0; i < pages.length; i++) {
+        for (let i = 0; i < pages.length; i++) {
       if (btn) btn.innerHTML = `⏳ Page ${i + 1} / ${pages.length}...`;
 
-      const svgMarkup = renderWorksheetSVG(pages[i], themeObj, themeObj.name, i + 1, pages.length);
-      const svgBlob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
-      const url = URL.createObjectURL(svgBlob);
+      let svgMarkup = renderWorksheetSVG(pages[i], themeObj, themeObj.name, i + 1, pages.length);
+      // Escape any unescaped '&' so strict XML/SVG image decoding never fails
+      svgMarkup = svgMarkup.replace(/&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)/g, "&amp;");
+
+      const base64Svg = btoa(unescape(encodeURIComponent(svgMarkup)));
+      const dataUrl = "data:image/svg+xml;base64," + base64Svg;
 
       const imgBlob = await new Promise((resolve, reject) => {
         const img = new Image();
@@ -312,23 +315,18 @@ async function downloadAllPagesAsImages(format = "png") {
           canvas.height = height;
           const ctx = canvas.getContext("2d");
 
-          // Fill solid white background (required for JPG)
           ctx.fillStyle = "#ffffff";
           ctx.fillRect(0, 0, width, height);
           ctx.drawImage(img, 0, 0, width, height);
 
-          URL.revokeObjectURL(url);
           canvas.toBlob(
-            (blob) => (blob ? resolve(blob) : reject(new Error("Image conversion failed"))),
+            (blob) => (blob ? resolve(blob) : reject(new Error("Canvas toBlob failed"))),
             mimeType,
             0.95
           );
         };
-        img.onerror = (err) => {
-          URL.revokeObjectURL(url);
-          reject(err);
-        };
-        img.src = url;
+        img.onerror = () => reject(new Error(`SVG render failed on Page ${i + 1}`));
+        img.src = dataUrl;
       });
 
       const pageNumStr = String(i + 1).padStart(2, "0");
