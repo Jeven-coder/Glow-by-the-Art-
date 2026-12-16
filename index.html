@@ -397,7 +397,7 @@ async function downloadAllPagesAsImages(format = "png") {
   }
 }
 
-  let allBooks = [];
+  let allBooks = loadBooksFromStorage();
   let currentBook = null;
   let adminUnlocked = false;
   let browserAutoTimer = null;
@@ -464,19 +464,33 @@ async function downloadAllPagesAsImages(format = "png") {
   }
 
   async function loadBooks() {
-    try {
-      const res = await fetch(`${WORKER_URL}/api/books`);
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        allBooks = data;
-        localStorage.setItem("busy_books_cache", JSON.stringify(allBooks));
-      }
-    } catch (e) {
-      const cached = localStorage.getItem("busy_books_cache");
-      allBooks = cached ? JSON.parse(cached) : [];
-    }
+  const cachedBooks = loadBooksFromStorage();
+  const deletedIds = new Set(JSON.parse(localStorage.getItem("busy_deleted_books") || "[]").map(String));
+
+  if (cachedBooks.length > 0) {
+    allBooks = cachedBooks.filter(b => !deletedIds.has(String(b.id)));
     renderGrids();
   }
+
+  try {
+    const res = await fetch(`${WORKER_URL}/api/books`);
+    const data = await res.json();
+    if (Array.isArray(data)) {
+      const mergedMap = new Map();
+      cachedBooks.forEach(b => {
+        if (!deletedIds.has(String(b.id))) mergedMap.set(String(b.id), b);
+      });
+      data.forEach(b => {
+        if (!deletedIds.has(String(b.id))) mergedMap.set(String(b.id), b);
+      });
+      allBooks = Array.from(mergedMap.values());
+      saveBooksToStorage();
+    }
+  } catch (e) {
+    allBooks = cachedBooks.filter(b => !deletedIds.has(String(b.id)));
+  }
+  renderGrids();
+}
 
     async function generateNewBook(evt, bookType = "busy_book") {
     const btn = evt?.target || document.getElementById("generateBtn");
@@ -531,7 +545,7 @@ function buildLocal10PageStorybook(themeObj, editionNumber) {
     { title: "Playing Hide-and-Seek", scene: "stars", text: "Shimmering moon-butterflies danced around moon craters, playing a joyful game of cosmic hide-and-seek." },
     { title: "Cozy Crater Picnic", scene: "moon", text: "They spread a cozy blanket inside a sunny crater to munch on crunchy star-crackers and sip sweet moonberry juice." },
     { title: "Meeting a Friendly Pal", scene: "alien", text: "Boing, boing! From behind a sparkling crystal rock hopped a cheerful green alien. 'Welcome, Space Explorers!' he smiled." },
-    { title: "Collecting Magic Treasures", scene: "moon", text: "Together, the three friends gathered five glowing moon-gems—one, two, three, four, five—to remember their adventure." },
+        { title: "Collecting Magic Treasures", scene: "moon", text: "Together, the three friends gathered five glowing moon-gems: one, two, three, four, five, to remember their adventure." },
     { title: "Stepping Across the Stardust River", scene: "river", text: "Holding hands, Teddy and Elephant hopped across smooth meteor stones while colorful star-fish splashed below." },
     { title: "Golden Galaxy Sunset", scene: "volcano", text: "As the sky turned warm orange and magenta, they waved goodbye to their new alien pal and boarded their rocket." },
     { title: "Sweet Bedtime Dreams", scene: "ending", text: "Tucked safely into bed that night, Teddy and Elephant smiled and dreamed of their next big adventure." }
@@ -615,10 +629,54 @@ function buildLocal10PageStorybook(themeObj, editionNumber) {
       ]
     };
   }
+const BOOKS_STORAGE_KEY = "busy_books_cache";
 
-    function renderGrids() {
-    const pending = allBooks.filter(b => b.status !== "approved");
-    const approved = allBooks.filter(b => b.status === "approved");
+function saveBooksToStorage() {
+  try {
+    localStorage.setItem(BOOKS_STORAGE_KEY, JSON.stringify(allBooks));
+  } catch (err) {
+    console.warn("Could not save books to localStorage:", err);
+  }
+}
+
+function loadBooksFromStorage() {
+  try {
+    const raw = localStorage.getItem(BOOKS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+async function deleteBookById(bookId) {
+  if (!confirm("Delete this book permanently?")) return;
+
+  const deletedIds = new Set(JSON.parse(localStorage.getItem("busy_deleted_books") || "[]").map(String));
+  deletedIds.add(String(bookId));
+  localStorage.setItem("busy_deleted_books", JSON.stringify(Array.from(deletedIds)));
+
+  allBooks = allBooks.filter(b => String(b.id) !== String(bookId));
+  saveBooksToStorage();
+  renderGrids();
+
+  if (typeof WORKER_URL !== "undefined" && WORKER_URL && !String(bookId).startsWith("local-")) {
+    try {
+      await fetch(`${WORKER_URL}/api/books/delete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: bookId })
+      });
+    } catch (err) {
+      console.warn("Remote delete skipped or failed:", err);
+    }
+  }
+}
+
+function renderGrids() {
+  saveBooksToStorage();
+  const pending = allBooks.filter(b => b.status !== "approved");
+  const approved = allBooks.filter(b => b.status === "approved");
 
     document.getElementById("pendingCount").textContent = pending.length;
     document.getElementById("storeCount").textContent = approved.length;
@@ -655,21 +713,24 @@ function buildLocal10PageStorybook(themeObj, editionNumber) {
         <div class="card-body">
           <div>
             <div class="card-title">${book.title}</div>
-            <div class="card-meta">15 Landscape Pages • Teddy & Elephant Mascots</div>
+                        <div class="card-meta">15 ${book.book_type === "storybook" || /story/i.test(book.title || "") ? "A4 Portrait" : "Landscape"} Pages • Teddy &amp; Elephant Mascots</div>
             <div class="price-row">
               <span class="price-tag">₱${book.price_php || 149}</span>
               <span style="font-size:0.78rem;font-weight:800;color:${isPending ? '#d97706' : '#16a34a'};">
-                ${isPending ? '● Pending Review' : '✓ Live in Store'}
+                ${isPending ? '⏳ Pending Review' : '✅ Live in Store'}
               </span>
             </div>
           </div>
-          <div class="card-actions">
-            <button class="btn-outline" onclick="openPreview('${book.id}')">👁️ Preview 15 Pages</button>
+          <div class="card-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;">
+            <button class="btn-outline" style="flex:1;white-space:nowrap;padding:10px 12px;" onclick="openPreview('${book.id}')">👁️ Preview 15 Pages</button>
             ${isPending
-              ? `<button class="btn-success" onclick="approveBookById('${book.id}')">✓ Approve</button>`
-              : `<button class="btn-primary" onclick="openPreview('${book.id}')">🖨️ Download PDF</button>`
+              ? `<button class="btn-success" style="white-space:nowrap;padding:10px 14px;" onclick="approveBookById('${book.id}')">✅ Approve</button>`
+              : `<button class="btn-primary" style="white-space:nowrap;padding:10px 14px;" onclick="openPreview('${book.id}')">📥 Download</button>`
             }
-          </div>
+            <button type="button" onclick="deleteBookById('${book.id}')" title="Delete Book"
+              style="background:#fee2e2;border:1.5px solid #fca5a5;color:#dc2626;padding:10px 12px;border-radius:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+              🗑️
+            </button>
         </div>
       </article>
     `;
