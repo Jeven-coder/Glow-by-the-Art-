@@ -548,7 +548,7 @@
       if (!window.jspdf) {
         await new Promise((resolve, reject) => {
           const s = document.createElement("script");
-          s.src = "https://" + "https://cloudflare.com" + "/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+          s.src = ["https:/", "cdnjs." + "cloudflare.com", "ajax", "libs", "jspdf", "2.5.1", "jspdf.umd.min.js"].join("/");
           s.onload = resolve;
           s.onerror = reject;
           document.head.appendChild(s);
