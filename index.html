@@ -202,7 +202,14 @@
       <div style="display:flex;flex-wrap:wrap;gap:8px;">
         <button class="btn-canva" onclick="editCurrentInCanva(event)">🎨 Edit in Canva</button>
         <button class="btn-outline" onclick="syncFromCanva()">🔄 Sync Canva</button>
-        <button class="btn-outline" onclick="printCurrentBook()">🖨️ Print / Save PDF</button>
+                  <div id="downloadDropdownWrap" style="position:relative;display:inline-block;">
+            <button id="btnDownloadMenu" type="button" class="btn-outline" onclick="toggleDownloadMenu(event)">⬇️ Download <span style="font-size:11px;">▾</span></button>
+            <div id="downloadDropdownMenu" style="display:none;position:absolute;top:calc(100% + 6px);left:0;min-width:215px;background:#ffffff;border:1.5px solid #cbd5e1;border-radius:12px;box-shadow:0 10px 25px rgba(15,23,42,0.16);z-index:9999;overflow:hidden;">
+              <button type="button" onclick="closeDownloadMenu(); printCurrentBook();" style="width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #f1f5f9;padding:11px 14px;font-weight:700;color:#1e293b;cursor:pointer;display:flex;align-items:center;gap:8px;">🖨️ Print / Save PDF</button>
+              <button type="button" onclick="closeDownloadMenu(); downloadAllPagesAsImages('png');" style="width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #f1f5f9;padding:11px 14px;font-weight:700;color:#1e293b;cursor:pointer;display:flex;align-items:center;gap:8px;">🖼️ Download PNG </button>
+              <button type="button" onclick="closeDownloadMenu(); downloadAllPagesAsImages('jpg');" style="width:100%;text-align:left;background:none;border:none;padding:11px 14px;font-weight:700;color:#1e293b;cursor:pointer;display:flex;align-items:center;gap:8px;">📷 Download JPG </button>
+            </div>
+          </div>
         <button id="modalApproveBtn" class="btn-success" onclick="approveCurrentBook()">✓ Approve & Publish</button>
         <button class="btn-outline" onclick="closePreview()">Close</button>
       </div>
@@ -230,6 +237,122 @@
 <script>
   const WORKER_URL = "https://autumn-glitter-6a6b.cardisplayfpj.workers.dev";
   const ADMIN_PIN = "1234";
+async function ensureJSZipLoaded() {
+  if (window.JSZip) return window.JSZip;
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://" + "cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+    s.onload = () => resolve(window.JSZip);
+    s.onerror = () => reject(new Error("Failed to load JSZip library"));
+    document.head.appendChild(s);
+  });
+}
+
+function toggleDownloadMenu(e) {
+  e.stopPropagation();
+  const menu = document.getElementById("downloadDropdownMenu");
+  if (!menu) return;
+  menu.style.display = menu.style.display === "block" ? "none" : "block";
+}
+
+function closeDownloadMenu() {
+  const menu = document.getElementById("downloadDropdownMenu");
+  if (menu) menu.style.display = "none";
+}
+
+document.addEventListener("click", (e) => {
+  const wrap = document.getElementById("downloadDropdownWrap");
+  if (wrap && !wrap.contains(e.target)) closeDownloadMenu();
+});
+
+async function downloadAllPagesAsImages(format = "png") {
+  if (!currentBook) return;
+  const btn = document.getElementById("btnDownloadMenu");
+  const originalHtml = btn ? btn.innerHTML : "";
+  const ext = format === "jpg" ? "jpg" : "png";
+  const mimeType = format === "jpg" ? "image/jpeg" : "image/png";
+
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `⏳ Preparing ${ext.toUpperCase()}s...`;
+  }
+
+  try {
+    await ensureJSZipLoaded();
+    const themeObj = getThemeConfig(currentBook.theme);
+    const pages = Array.isArray(currentBook.pages_json) && currentBook.pages_json.length
+      ? currentBook.pages_json
+      : buildLocal15PageBook(themeObj, 101).pages_json;
+
+    const isStorybook =
+      currentBook?.book_type === "storybook" ||
+      /story/i.test(currentBook?.title || "") ||
+      pages.some(p => p?.type === "story_page" || p?.type === "story" || p?.text || p?.scene);
+
+    // High-res 2x print quality (A4 Portrait: 1588x2246, Landscape: 2200x1700)
+    const width = isStorybook ? 1588 : 2200;
+    const height = isStorybook ? 2246 : 1700;
+
+    const zip = new JSZip();
+    const safeTitle = (currentBook.title || "book").replace(/[^a-z0-9_-]/gi, "_").toLowerCase();
+    const folder = zip.folder(`${safeTitle}_${ext}`);
+
+    for (let i = 0; i < pages.length; i++) {
+      if (btn) btn.innerHTML = `⏳ Page ${i + 1} / ${pages.length}...`;
+
+      const svgMarkup = renderWorksheetSVG(pages[i], themeObj, themeObj.name, i + 1, pages.length);
+      const svgBlob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+
+      const imgBlob = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+
+          // Fill solid white background (required for JPG)
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, width, height);
+          ctx.drawImage(img, 0, 0, width, height);
+
+          URL.revokeObjectURL(url);
+          canvas.toBlob(
+            (blob) => (blob ? resolve(blob) : reject(new Error("Image conversion failed"))),
+            mimeType,
+            0.95
+          );
+        };
+        img.onerror = (err) => {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+
+      const pageNumStr = String(i + 1).padStart(2, "0");
+      folder.file(`page_${pageNumStr}.${ext}`, imgBlob);
+    }
+
+    if (btn) btn.innerHTML = "📦 Zipping...";
+    const zipBlob = await zip.generateAsync({ type: "blob" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(zipBlob);
+    link.download = `${safeTitle}_all_pages_${ext}.zip`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  } catch (err) {
+    console.error("Image export error:", err);
+    alert(`Could not export ${ext.toUpperCase()}s: ` + err.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
+  }
+}
 
   let allBooks = [];
   let currentBook = null;
